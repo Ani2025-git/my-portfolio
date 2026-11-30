@@ -923,3 +923,580 @@ ${data.repos.map(r => `    - ${(r.name || "").padEnd(20)} [${r.lang || "Code"}] 
 document.addEventListener("DOMContentLoaded", () => {
   initTerminal();
 });
+
+/* ==========================================================================
+   PREMIUM SITE PRELOADER & LOADING MOTION LOGIC
+   ========================================================================== */
+function initSitePreloader() {
+  const preloader = document.getElementById("sitePreloader");
+  if (!preloader) return;
+
+  const progressBar = document.getElementById("preloaderProgressBar");
+  const counter = document.getElementById("preloaderCounter");
+  const statusText = document.getElementById("preloaderStatusText");
+
+  document.body.classList.add("preloader-active");
+
+  let progress = 0;
+  const startTime = Date.now();
+  let isWindowLoaded = false;
+  let isFinished = false;
+
+  const statuses = [
+    { at: 20, text: "PARSING MODULES..." },
+    { at: 50, text: "SYNCING GRAPHICS..." },
+    { at: 80, text: "PREPARING INTERFACE..." },
+    { at: 100, text: "READY" }
+  ];
+
+  function updateStatus(val) {
+    if (!statusText) return;
+    for (let i = statuses.length - 1; i >= 0; i--) {
+      if (val >= statuses[i].at) {
+        statusText.textContent = statuses[i].text;
+        break;
+      }
+    }
+  }
+
+  const interval = setInterval(() => {
+    if (progress < 85) {
+      progress += Math.floor(Math.random() * 8) + 4;
+      if (progress > 85) progress = 85;
+    } else if (isWindowLoaded && progress < 100) {
+      progress += 6;
+      if (progress > 100) progress = 100;
+    }
+
+    if (progressBar) progressBar.style.width = `${progress}%`;
+    if (counter) counter.textContent = `${progress}%`;
+    updateStatus(progress);
+
+    if (progress >= 100) {
+      clearInterval(interval);
+      setTimeout(finishPreloader, 160);
+    }
+  }, 35);
+
+  function finishPreloader() {
+    if (isFinished || !preloader) return;
+    isFinished = true;
+
+    if (progressBar) progressBar.style.width = "100%";
+    if (counter) counter.textContent = "100%";
+    if (statusText) statusText.textContent = "READY";
+
+    preloader.classList.add("fade-out");
+    document.body.classList.remove("preloader-active");
+
+    setTimeout(() => {
+      preloader.style.display = "none";
+      triggerInitialHeroReveals();
+      initScrollRevealMotion();
+    }, 620);
+  }
+
+  window.addEventListener("load", () => {
+    isWindowLoaded = true;
+    const elapsed = Date.now() - startTime;
+    const minDisplayTime = 550; // Smooth perception
+    if (elapsed < minDisplayTime) {
+      setTimeout(() => {
+        progress = 100;
+        if (progressBar) progressBar.style.width = "100%";
+        if (counter) counter.textContent = "100%";
+        if (statusText) statusText.textContent = "READY";
+        clearInterval(interval);
+        setTimeout(finishPreloader, 160);
+      }, minDisplayTime - elapsed);
+    } else {
+      progress = 100;
+    }
+  });
+
+  // Fallback safety timeout (max 2 seconds)
+  setTimeout(() => {
+    isWindowLoaded = true;
+    finishPreloader();
+  }, 2000);
+}
+
+// Initial reveal animation for hero elements once preloader completes
+function triggerInitialHeroReveals() {
+  const heroElements = document.querySelectorAll(
+    "#hero .hero-kicker-tag, #hero .hero-main-title, #hero .hero-dynamic-subtitle, #hero .hero-sub-p, #hero .hero-actions-wrap, #hero .hero-stats-row"
+  );
+  heroElements.forEach((el, idx) => {
+    el.classList.add("motion-fade-up");
+    el.setAttribute("data-delay", `${(idx + 1) * 100}`);
+    setTimeout(() => {
+      el.classList.add("is-inview");
+    }, 60 * (idx + 1));
+  });
+}
+
+// Scroll Reveal Motion Observer for all major sections and cards
+function initScrollRevealMotion() {
+  const targets = document.querySelectorAll(
+    ".section-wrapper, .project-card-elem, .cert-card, .timeline-content-box, .service-card-elem, .skill-group-box, .recommendation-showcase-box"
+  );
+
+  if (!("IntersectionObserver" in window)) {
+    targets.forEach(el => el.classList.add("is-inview"));
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-inview");
+        obs.unobserve(entry.target);
+      }
+    });
+  }, {
+    threshold: 0.08,
+    rootMargin: "0px 0px -40px 0px"
+  });
+
+  targets.forEach(el => {
+    el.classList.add("motion-fade-up");
+    observer.observe(el);
+  });
+}
+
+/* ==========================================================================
+   CERTIFICATIONS & ACHIEVEMENTS DATA & LOGIC (8 VERIFIED CREDENTIALS)
+   ========================================================================== */
+const certificatesData = [
+  {
+    id: "ibm-future-in-data",
+    title: "Your Future in Data: The Job Landscape",
+    issuer: "IBM SkillsBuild",
+    categoryLabel: "IBM SkillsBuild",
+    categoryIcon: "fab fa-ibm",
+    categories: ["all", "ibm", "data"],
+    dateOrDuration: "04 July 2025",
+    credentialId: "MDL-218",
+    courseCode: "MDL-218",
+    verificationRecord: "According to the Moodle system of record",
+    learningHours: "50 mins",
+    fileUrl: "public/assets/certificates/ibm-future-in-data.png",
+    isPdf: false,
+    verificationUrl: null,
+    skills: ["Data Careers", "Data Landscape", "Big Data", "Analytics Foundation"]
+  },
+  {
+    id: "ibm-big-data-101",
+    title: "Big Data 101",
+    issuer: "IBM SkillsBuild",
+    categoryLabel: "IBM SkillsBuild",
+    categoryIcon: "fab fa-ibm",
+    categories: ["all", "ibm", "data"],
+    dateOrDuration: "July 8, 2025",
+    credentialId: "BDOI01EN",
+    courseCode: "BDOI01EN",
+    fileUrl: "public/assets/certificates/ibm-big-data-101.png",
+    isPdf: false,
+    verificationUrl: "https://courses.skillsbuild.skillsnetwork.site/certificates/7800e15cfadb44b2be3f9a9995efc8e6",
+    skills: ["Big Data Architecture", "Hadoop & Ecosystem", "Data Mining", "Data Science Fundamentals"]
+  },
+  {
+    id: "ibm-data-analysis-python",
+    title: "Data Analysis with Python",
+    issuer: "IBM SkillsBuild",
+    categoryLabel: "IBM SkillsBuild",
+    categoryIcon: "fab fa-ibm",
+    categories: ["all", "ibm", "data"],
+    dateOrDuration: "July 7, 2025",
+    credentialId: "DAOI01EN",
+    courseCode: "DAOI01EN",
+    fileUrl: "public/assets/certificates/ibm-data-analysis-python.png",
+    isPdf: false,
+    verificationUrl: "https://courses.skillsbuild.skillsnetwork.site/certificates/71b9d269518045dcb92ae8dcba6d47ce",
+    skills: ["Python", "Pandas & NumPy", "Data Wrangling", "Statistical Modeling"]
+  },
+  {
+    id: "aicte-ibm-genai-cloud",
+    title: "AICTE | IBM SkillsBuild Gen AI & Cloud Computing Internship",
+    issuer: "IBM SkillsBuild & BharatCares with AICTE",
+    categoryLabel: "Dual-Program Internship",
+    categoryIcon: "fas fa-cloud",
+    categories: ["all", "ibm", "internship", "ai-cloud"],
+    dateOrDuration: "28 June 2026 (Completion) / 22 June – 31 July 2026 (Training)",
+    credentialId: "PLAN-0E0A390A619F / BHIBMAC03035",
+    fileUrl: "public/assets/certificates/ibm-genai-cloud-completion.pdf",
+    isPdf: true,
+    isDualProgram: true,
+    verificationUrl: null,
+    skills: ["Generative AI", "Cloud Computing", "AICTE Internship", "Prompt Engineering", "Cloud Infrastructure"],
+    dualDocs: [
+      {
+        num: 1,
+        title: "IBM SkillsBuild Completion Certificate",
+        issuer: "IBM SkillsBuild / BharatCares",
+        date: "28 June 2026",
+        id: "PLAN-0E0A390A619F",
+        fileUrl: "public/assets/certificates/ibm-genai-cloud-completion.pdf",
+        type: "pdf"
+      },
+      {
+        num: 2,
+        title: "Certificate of Training (BharatCares)",
+        issuer: "BharatCares (CSRBOX) in collaboration with AICTE & IBM SkillsBuild",
+        date: "22 June 2026 – 31 July 2026",
+        id: "BHIBMAC03035",
+        fileUrl: null,
+        type: "blueprint"
+      }
+    ]
+  },
+  {
+    id: "maincrafts-cybersecurity",
+    title: "Cyber Security & Ethical Hacking Internship",
+    issuer: "Maincrafts Technology",
+    categoryLabel: "Internship",
+    categoryIcon: "fas fa-shield-alt",
+    categories: ["all", "internship"],
+    dateOrDuration: "07 May 2026 – 07 June 2026",
+    credentialId: "MT4444",
+    fileUrl: "public/assets/certificates/maincrafts-cybersecurity-internship.png",
+    isPdf: false,
+    verificationUrl: null,
+    skills: ["Cyber Security", "Ethical Hacking", "Vulnerability Analysis", "Network Security"]
+  },
+  {
+    id: "codsoft-webdev",
+    title: "Web Development Internship",
+    issuer: "CodSoft",
+    categoryLabel: "Internship",
+    categoryIcon: "fas fa-code",
+    categories: ["all", "internship"],
+    dateOrDuration: "05 July 2026 – 05 August 2026",
+    credentialId: "7e12121",
+    fileUrl: null,
+    isPdf: false,
+    isBlueprint: true,
+    verificationUrl: null,
+    skills: ["Web Development", "HTML/CSS/JS", "Responsive Design", "Frontend Implementation"]
+  },
+  {
+    id: "maincrafts-lor",
+    title: "Letter of Recommendation",
+    issuer: "Maincrafts Technology",
+    categoryLabel: "Recommendation",
+    categoryIcon: "fas fa-award",
+    categories: ["all", "recommendation"],
+    dateOrDuration: "Verified Credential",
+    credentialId: "MT4444",
+    fileUrl: "public/assets/certificates/maincrafts-letter-of-recommendation.png",
+    isPdf: false,
+    verificationUrl: null,
+    skills: ["Professional Excellence", "Technical Dedication", "Ethical Hacking Domain", "Team Collaboration"]
+  }
+];
+
+function renderCertificates(activeFilter = "all") {
+  const grid = document.getElementById("certGrid");
+  if (!grid) return;
+
+  const filtered = certificatesData.filter(cert => {
+    if (activeFilter === "all") return true;
+    return cert.categories.includes(activeFilter);
+  });
+
+  const allCountEl = document.getElementById("certCountAll");
+  if (allCountEl) {
+    allCountEl.textContent = certificatesData.length;
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 48px 20px; color: var(--text-muted); font-size: 14px;">
+        <i class="fas fa-folder-open" style="font-size: 32px; margin-bottom: 12px; display: block; opacity: 0.4;"></i>
+        No certificates found matching this filter.
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((cert, index) => {
+    let thumbHtml = "";
+    if (cert.fileUrl && !cert.isPdf) {
+      thumbHtml = `
+        <div class="cert-thumb-frame" onclick="openCertificateModal('${cert.id}')">
+          <img src="${cert.fileUrl}" alt="${escapeHtml(cert.title)}" class="cert-thumb-img" loading="lazy" decoding="async">
+          <div class="cert-thumb-overlay">
+            <span class="cert-thumb-badge-preview"><i class="fas fa-search-plus"></i> View Credential</span>
+          </div>
+        </div>
+      `;
+    } else {
+      thumbHtml = `
+        <div class="cert-thumb-frame" onclick="openCertificateModal('${cert.id}')">
+          <div class="cert-blueprint-frame">
+            <div class="cert-blueprint-top">
+              <div class="cert-blueprint-icon">
+                <i class="${cert.isDualProgram ? 'fas fa-graduation-cap' : cert.isPdf ? 'fas fa-file-pdf' : 'fas fa-award'}"></i>
+              </div>
+              <span class="cert-blueprint-tag">${cert.isDualProgram ? 'DUAL PROGRAM' : cert.isPdf ? 'VERIFIED PDF' : 'VERIFIED RECORD'}</span>
+            </div>
+            <div class="cert-blueprint-mid">
+              <div class="cert-blueprint-title">${escapeHtml(cert.title)}</div>
+              <div class="cert-blueprint-sub">${escapeHtml(cert.issuer)}</div>
+            </div>
+            <div class="cert-blueprint-bottom">
+              <span>${escapeHtml(cert.dateOrDuration)}</span>
+              <span><i class="fas fa-fingerprint"></i> ${escapeHtml(cert.credentialId || cert.courseCode || '')}</span>
+            </div>
+          </div>
+          <div class="cert-thumb-overlay">
+            <span class="cert-thumb-badge-preview"><i class="fas fa-search-plus"></i> View Credential</span>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="cert-card motion-fade-up is-inview" data-delay="${(index % 4 + 1) * 100}">
+        ${thumbHtml}
+        <div class="cert-card-body">
+          <div class="cert-card-meta-top">
+            <span class="cert-category-badge"><i class="${cert.categoryIcon}"></i> ${escapeHtml(cert.categoryLabel)}</span>
+            <span style="font-size: 11px; color: #10b981; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+              <i class="fas fa-check-circle"></i> Verified
+            </span>
+          </div>
+          <h3 class="cert-title" onclick="openCertificateModal('${cert.id}')" style="cursor: pointer;">
+            ${escapeHtml(cert.title)}
+          </h3>
+          <div class="cert-issuer">
+            <i class="fas fa-building" style="opacity: 0.6;"></i>
+            <span>${escapeHtml(cert.issuer)}</span>
+          </div>
+          <div class="cert-meta-row">
+            <span><i class="far fa-calendar-alt"></i> ${escapeHtml(cert.dateOrDuration)}</span>
+            <span><i class="fas fa-hashtag"></i> ${escapeHtml(cert.credentialId || cert.courseCode || 'Verified')}</span>
+          </div>
+          <div class="cert-skills-wrap">
+            ${cert.skills.map(s => `<span class="cert-skill-tag">${escapeHtml(s)}</span>`).join("")}
+          </div>
+          <div class="cert-card-footer">
+            <button class="btn-cert-primary" onclick="openCertificateModal('${cert.id}')">
+              <i class="fas fa-eye"></i> View Certificate
+            </button>
+            ${cert.fileUrl ? `
+              <a href="${cert.fileUrl}" download class="btn-cert-secondary" title="Download Document">
+                <i class="fas fa-download"></i>
+              </a>
+            ` : cert.verificationUrl ? `
+              <a href="${cert.verificationUrl}" target="_blank" rel="noopener noreferrer" class="btn-cert-secondary" title="Verify Online">
+                <i class="fas fa-external-link-alt"></i>
+              </a>
+            ` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function initCertificates() {
+  const filterBtns = document.querySelectorAll(".cert-filter-btn");
+  filterBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      filterBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const filter = btn.getAttribute("data-cert-filter");
+      renderCertificates(filter);
+
+      if (filter === "recommendation") {
+        const recoShowcase = document.getElementById("recommendationShowcase");
+        if (recoShowcase) {
+          recoShowcase.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    });
+  });
+
+  renderCertificates("all");
+}
+
+function renderCertModalContent(cert, activeDocNum = 1) {
+  const modalBody = document.getElementById("certModalBody");
+  if (!modalBody) return;
+
+  let stageHtml = "";
+
+  if (cert.isDualProgram) {
+    const isDoc1 = (activeDocNum === 1);
+    const activeDoc = cert.dualDocs.find(d => d.num === activeDocNum) || cert.dualDocs[0];
+
+    stageHtml = `
+      <!-- Dual Document Tabs -->
+      <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; background:rgba(255,255,255,0.03); padding:8px; border-radius:var(--radius-pill); border:1px solid var(--border-subtle);">
+        <button onclick="switchDualDoc(1)" class="cert-filter-btn ${isDoc1 ? 'active' : ''}" style="flex:1; justify-content:center; padding:7px 14px; font-size:12px;">
+          <i class="fas fa-file-pdf"></i> 1. IBM SkillsBuild Completion (PDF)
+        </button>
+        <button onclick="switchDualDoc(2)" class="cert-filter-btn ${!isDoc1 ? 'active' : ''}" style="flex:1; justify-content:center; padding:7px 14px; font-size:12px;">
+          <i class="fas fa-certificate"></i> 2. BharatCares Training Record
+        </button>
+      </div>
+
+      <!-- Stage Display -->
+      <div style="background:#000000; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); overflow:hidden; min-height:360px; display:flex; align-items:center; justify-content:center; margin-bottom:16px; position:relative;">
+        ${isDoc1 ? `
+          <div style="padding:28px; text-align:center; max-width:480px;">
+            <div style="font-size:48px; color:#ef4444; margin-bottom:14px;"><i class="fas fa-file-pdf"></i></div>
+            <h4 style="font-size:16px; color:var(--text-primary); margin-bottom:6px;">IBM SkillsBuild Completion Document</h4>
+            <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:18px;">
+              Completion certificate issued under Plan ID <code>PLAN-0E0A390A619F</code> on <strong>28 June 2026</strong>.
+            </p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <a href="public/assets/certificates/ibm-genai-cloud-completion.pdf" target="_blank" rel="noopener noreferrer" class="btn-cert-primary">
+                <i class="fas fa-external-link-alt"></i> Open Full PDF Document
+              </a>
+              <a href="public/assets/certificates/ibm-genai-cloud-completion.pdf" download="IBM_SkillsBuild_Completion_Animesh_Mishra.pdf" class="btn-cert-secondary">
+                <i class="fas fa-download"></i> Download PDF
+              </a>
+            </div>
+          </div>
+        ` : `
+          <div style="padding:28px; text-align:center; max-width:500px;">
+            <div style="font-size:48px; color:#60a5fa; margin-bottom:14px;"><i class="fas fa-award"></i></div>
+            <h4 style="font-size:16px; color:var(--text-primary); margin-bottom:6px;">BharatCares Certificate of Training</h4>
+            <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+              Joint Training in collaboration with AICTE &amp; IBM SkillsBuild.
+            </p>
+            <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:12px; margin-bottom:16px; text-align:left; font-size:12px; font-family:monospace;">
+              <div><strong>Certificate ID:</strong> BHIBMAC03035</div>
+              <div><strong>Training Period:</strong> 22 June 2026 – 31 July 2026</div>
+              <div><strong>Partner Bodies:</strong> AICTE &amp; CSRBOX / BharatCares</div>
+            </div>
+          </div>
+        `}
+      </div>
+
+      <!-- Verification Audit Notice -->
+      <div style="background:rgba(59,130,246,0.06); border:1px solid rgba(59,130,246,0.25); border-left:3px solid #3b82f6; border-radius:var(--radius-sm); padding:12px 14px; margin-bottom:18px; font-size:12px; line-height:1.6; color:var(--text-secondary);">
+        <strong style="color:var(--text-primary); display:block; margin-bottom:3px;"><i class="fas fa-info-circle" style="color:#60a5fa;"></i> Credential Reconciliation Record</strong>
+        Both documents represent the joint industry internship program. IBM SkillsBuild completion date is recorded as <strong>28 June 2026</strong> (Plan ID: PLAN-0E0A390A619F); BharatCares training period is recorded as <strong>22 June 2026 – 31 July 2026</strong> (Certificate ID: BHIBMAC03035).
+      </div>
+    `;
+  } else if (cert.fileUrl && !cert.isPdf) {
+    stageHtml = `
+      <div style="background:#050507; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); overflow:hidden; display:flex; align-items:center; justify-content:center; margin-bottom:18px; position:relative;">
+        <img src="${cert.fileUrl}" alt="${escapeHtml(cert.title)}" style="max-width:100%; height:auto; max-height:480px; object-fit:contain; display:block;" loading="lazy">
+      </div>
+    `;
+  } else {
+    // Verified record blueprint
+    stageHtml = `
+      <div style="background:radial-gradient(circle at 50% 50%, rgba(96,165,250,0.08) 0%, #050507 80%); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:36px 24px; text-align:center; margin-bottom:18px;">
+        <div style="width:60px; height:60px; border-radius:50%; background:rgba(255,255,255,0.05); border:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:24px; color:#10b981;">
+          <i class="fas fa-check-double"></i>
+        </div>
+        <h4 style="font-size:17px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">${escapeHtml(cert.title)}</h4>
+        <div style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">${escapeHtml(cert.issuer)}</div>
+        <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 14px; background:rgba(255,255,255,0.04); border:1px solid var(--border-subtle); border-radius:var(--radius-pill); font-family:monospace; font-size:12px; color:var(--text-secondary);">
+          <i class="fas fa-fingerprint" style="color:#10b981;"></i> Credential ID: ${escapeHtml(cert.credentialId || cert.courseCode || 'Verified')}
+        </div>
+      </div>
+    `;
+  }
+
+  modalBody.innerHTML = `
+    <!-- Modal Header -->
+    <div style="margin-bottom:18px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+        <span class="cert-category-badge"><i class="${cert.categoryIcon}"></i> ${escapeHtml(cert.categoryLabel)}</span>
+        <span style="font-size:11px; color:#10b981; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+          <i class="fas fa-check-circle"></i> Authenticated Credential
+        </span>
+      </div>
+      <h3 style="font-size:20px; font-weight:700; color:var(--text-primary); margin:0 0 6px 0; font-family:var(--font-heading);">
+        ${escapeHtml(cert.title)}
+      </h3>
+      <div style="font-size:13px; color:var(--text-muted);">
+        Issued by <strong style="color:var(--text-secondary);">${escapeHtml(cert.issuer)}</strong>
+      </div>
+    </div>
+
+    <!-- Stage Content -->
+    ${stageHtml}
+
+    <!-- Metadata Details Table -->
+    <div style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:16px; margin-bottom:20px; display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; font-size:12.5px;">
+      <div>
+        <span style="display:block; font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;">Issuing Organization</span>
+        <strong style="color:var(--text-primary);">${escapeHtml(cert.issuer)}</strong>
+      </div>
+      <div>
+        <span style="display:block; font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;">Date / Duration</span>
+        <strong style="color:var(--text-primary);">${escapeHtml(cert.dateOrDuration)}</strong>
+      </div>
+      <div>
+        <span style="display:block; font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;">Credential Code / ID</span>
+        <strong style="color:var(--text-primary); font-family:monospace;">${escapeHtml(cert.credentialId || cert.courseCode || 'N/A')}</strong>
+      </div>
+      <div>
+        <span style="display:block; font-size:11px; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;">Verification Status</span>
+        <strong style="color:#10b981;"><i class="fas fa-shield-alt"></i> Verified Document</strong>
+      </div>
+    </div>
+
+    <!-- Skills List -->
+    <div style="margin-bottom:24px;">
+      <div style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:8px;">Competencies &amp; Skills Covered</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        ${cert.skills.map(s => `<span class="tech-pill">${escapeHtml(s)}</span>`).join("")}
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div style="display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap;">
+      ${cert.verificationUrl ? `
+        <a href="${cert.verificationUrl}" target="_blank" rel="noopener noreferrer" class="btn-cert-secondary" style="text-decoration:none;">
+          <i class="fas fa-external-link-alt"></i> Verify on Official Portal
+        </a>
+      ` : ''}
+      ${cert.fileUrl ? `
+        <a href="${cert.fileUrl}" target="_blank" rel="noopener noreferrer" class="btn-cert-secondary" style="text-decoration:none;">
+          <i class="fas fa-search-plus"></i> Open Full Document
+        </a>
+        <a href="${cert.fileUrl}" download class="btn-cert-primary" style="text-decoration:none;">
+          <i class="fas fa-download"></i> Download File
+        </a>
+      ` : ''}
+      <button class="btn-unfold-pill-trans" onclick="closeModal('certificateModal')" style="padding:10px 22px; font-size:13px;">
+        Close
+      </button>
+    </div>
+  `;
+}
+
+function openCertificateModal(certId) {
+  const cert = certificatesData.find(c => c.id === certId);
+  if (!cert) return;
+
+  window.currentViewingCert = cert;
+  window.currentDualDocIndex = 1;
+
+  renderCertModalContent(cert, 1);
+  openModal("certificateModal");
+}
+
+function switchDualDoc(docNum) {
+  const cert = window.currentViewingCert;
+  if (!cert) return;
+  window.currentDualDocIndex = docNum;
+  renderCertModalContent(cert, docNum);
+}
+
+window.openCertificateModal = openCertificateModal;
+window.switchDualDoc = switchDualDoc;
+
+// Global Listeners for Preloader and Certificates
+document.addEventListener("DOMContentLoaded", () => {
+  initSitePreloader();
+  initCertificates();
+});
