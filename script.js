@@ -1355,7 +1355,41 @@ function switchDualDoc(docNum) {
 window.openCertificateModal = openCertificateModal;
 window.switchDualDoc = switchDualDoc;
 
-// Global Listener for Certificates Initialization
+// Modern Page Load Motion (Top Progress Laser & Clean Spinner)
+function initPageLoadMotion() {
+  const topBar = document.getElementById("topLoaderBar");
+  const pageLoader = document.getElementById("sitePageLoader");
+
+  if (topBar) {
+    topBar.style.width = "45%";
+    setTimeout(() => {
+      if (topBar) topBar.style.width = "82%";
+    }, 120);
+  }
+
+  function dismissLoader() {
+    if (topBar) {
+      topBar.style.width = "100%";
+      setTimeout(() => {
+        topBar.classList.add("completed");
+      }, 180);
+    }
+    if (pageLoader && !pageLoader.classList.contains("loaded")) {
+      pageLoader.classList.add("loaded");
+      setTimeout(() => {
+        pageLoader.style.display = "none";
+      }, 380);
+    }
+  }
+
+  window.addEventListener("load", dismissLoader);
+
+  // Safety maximum fallback: 750ms so page is always instant and smooth
+  setTimeout(dismissLoader, 750);
+}
+
+// Global Listener for Certificates Initialization and Modern Load Motion
 document.addEventListener("DOMContentLoaded", () => {
+  initPageLoadMotion();
   initCertificates();
 });
