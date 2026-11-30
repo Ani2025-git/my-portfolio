@@ -925,146 +925,6 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /* ==========================================================================
-   PREMIUM SITE PRELOADER & LOADING MOTION LOGIC
-   ========================================================================== */
-function initSitePreloader() {
-  const preloader = document.getElementById("sitePreloader");
-  if (!preloader) return;
-
-  const progressBar = document.getElementById("preloaderProgressBar");
-  const counter = document.getElementById("preloaderCounter");
-  const statusText = document.getElementById("preloaderStatusText");
-
-  document.body.classList.add("preloader-active");
-
-  let progress = 0;
-  const startTime = Date.now();
-  let isWindowLoaded = false;
-  let isFinished = false;
-
-  const statuses = [
-    { at: 20, text: "PARSING MODULES..." },
-    { at: 50, text: "SYNCING GRAPHICS..." },
-    { at: 80, text: "PREPARING INTERFACE..." },
-    { at: 100, text: "READY" }
-  ];
-
-  function updateStatus(val) {
-    if (!statusText) return;
-    for (let i = statuses.length - 1; i >= 0; i--) {
-      if (val >= statuses[i].at) {
-        statusText.textContent = statuses[i].text;
-        break;
-      }
-    }
-  }
-
-  const interval = setInterval(() => {
-    if (progress < 85) {
-      progress += Math.floor(Math.random() * 8) + 4;
-      if (progress > 85) progress = 85;
-    } else if (isWindowLoaded && progress < 100) {
-      progress += 6;
-      if (progress > 100) progress = 100;
-    }
-
-    if (progressBar) progressBar.style.width = `${progress}%`;
-    if (counter) counter.textContent = `${progress}%`;
-    updateStatus(progress);
-
-    if (progress >= 100) {
-      clearInterval(interval);
-      setTimeout(finishPreloader, 160);
-    }
-  }, 35);
-
-  function finishPreloader() {
-    if (isFinished || !preloader) return;
-    isFinished = true;
-
-    if (progressBar) progressBar.style.width = "100%";
-    if (counter) counter.textContent = "100%";
-    if (statusText) statusText.textContent = "READY";
-
-    preloader.classList.add("fade-out");
-    document.body.classList.remove("preloader-active");
-
-    setTimeout(() => {
-      preloader.style.display = "none";
-      triggerInitialHeroReveals();
-      initScrollRevealMotion();
-    }, 620);
-  }
-
-  window.addEventListener("load", () => {
-    isWindowLoaded = true;
-    const elapsed = Date.now() - startTime;
-    const minDisplayTime = 550; // Smooth perception
-    if (elapsed < minDisplayTime) {
-      setTimeout(() => {
-        progress = 100;
-        if (progressBar) progressBar.style.width = "100%";
-        if (counter) counter.textContent = "100%";
-        if (statusText) statusText.textContent = "READY";
-        clearInterval(interval);
-        setTimeout(finishPreloader, 160);
-      }, minDisplayTime - elapsed);
-    } else {
-      progress = 100;
-    }
-  });
-
-  // Fallback safety timeout (max 2 seconds)
-  setTimeout(() => {
-    isWindowLoaded = true;
-    finishPreloader();
-  }, 2000);
-}
-
-// Initial reveal animation for hero elements once preloader completes
-function triggerInitialHeroReveals() {
-  const heroElements = document.querySelectorAll(
-    "#hero .hero-kicker-tag, #hero .hero-main-title, #hero .hero-dynamic-subtitle, #hero .hero-sub-p, #hero .hero-actions-wrap, #hero .hero-stats-row"
-  );
-  heroElements.forEach((el, idx) => {
-    el.classList.add("motion-fade-up");
-    el.setAttribute("data-delay", `${(idx + 1) * 100}`);
-    setTimeout(() => {
-      el.classList.add("is-inview");
-    }, 60 * (idx + 1));
-  });
-}
-
-// Scroll Reveal Motion Observer for all major sections and cards
-function initScrollRevealMotion() {
-  const targets = document.querySelectorAll(
-    ".section-wrapper, .project-card-elem, .cert-card, .timeline-content-box, .service-card-elem, .skill-group-box, .recommendation-showcase-box"
-  );
-
-  if (!("IntersectionObserver" in window)) {
-    targets.forEach(el => el.classList.add("is-inview"));
-    return;
-  }
-
-  const observer = new IntersectionObserver((entries, obs) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-inview");
-        obs.unobserve(entry.target);
-      }
-    });
-  }, {
-    threshold: 0.08,
-    rootMargin: "0px 0px -40px 0px"
-  });
-
-  targets.forEach(el => {
-    el.classList.add("motion-fade-up");
-    observer.observe(el);
-  });
-}
-
-/* ==========================================================================
    CERTIFICATIONS & ACHIEVEMENTS DATA & LOGIC (8 VERIFIED CREDENTIALS)
    ========================================================================== */
 const certificatesData = [
@@ -1257,7 +1117,7 @@ function renderCertificates(activeFilter = "all") {
     }
 
     return `
-      <div class="cert-card motion-fade-up is-inview" data-delay="${(index % 4 + 1) * 100}">
+      <div class="cert-card">
         ${thumbHtml}
         <div class="cert-card-body">
           <div class="cert-card-meta-top">
@@ -1495,8 +1355,7 @@ function switchDualDoc(docNum) {
 window.openCertificateModal = openCertificateModal;
 window.switchDualDoc = switchDualDoc;
 
-// Global Listeners for Preloader and Certificates
+// Global Listener for Certificates Initialization
 document.addEventListener("DOMContentLoaded", () => {
-  initSitePreloader();
   initCertificates();
 });
