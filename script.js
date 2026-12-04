@@ -1360,8 +1360,8 @@ function switchDualDoc(docNum) {
 window.openCertificateModal = openCertificateModal;
 window.switchDualDoc = switchDualDoc;
 
-// Premium 4-Stage Cinematic Entry Animation Controller
-function initCinematicEntry() {
+// Safety Watchdog: Only runs if intro3d.js module fails to load (e.g., offline/blocked ES module)
+function initIntroSafetyFallback() {
   const root = document.documentElement;
   const intro = document.getElementById("cinematicIntro");
   if (!intro) {
@@ -1370,232 +1370,31 @@ function initCinematicEntry() {
     return;
   }
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reducedMotion || root.classList.contains("intro-skipped")) {
-    intro.classList.add("is-done");
-    intro.setAttribute("aria-hidden", "true");
+  function unlockPortfolio() {
+    root.classList.add("intro-revealing", "intro-done");
     root.classList.remove("intro-pending");
-    root.classList.add("intro-done");
-    return;
+    intro.classList.add("is-exiting", "is-done");
+    intro.setAttribute("aria-hidden", "true");
   }
 
-  // Stage 2: Split "ANIMESH MISHRA" into individual masked character spans
-  const nameTitle = document.getElementById("introNameTitle");
-  const subtitleEl = document.getElementById("introSubtitleText");
-  const charSpans = [];
-  const revealTimers = [];
-
-  const CHAR_START_DELAY = 140;
-  const CHAR_STAGGER_MS = 85; // True sequential 85ms stagger per letter
-  let lastCharDelay = CHAR_START_DELAY;
-
-  if (nameTitle) {
-    const words = ["ANIMESH", "MISHRA"];
-    let step = 0;
-
-    nameTitle.innerHTML = "";
-    words.forEach((word, wordIdx) => {
-      const wordSpan = document.createElement("span");
-      wordSpan.className = "intro-word";
-
-      word.split("").forEach((ch) => {
-        const mask = document.createElement("span");
-        mask.className = "intro-char-mask";
-
-        const charEl = document.createElement("span");
-        charEl.className = "intro-char";
-        charEl.textContent = ch;
-
-        const delay = CHAR_START_DELAY + step * CHAR_STAGGER_MS;
-        lastCharDelay = delay;
-        step++;
-
-        mask.appendChild(charEl);
-        wordSpan.appendChild(mask);
-        charSpans.push({ el: charEl, delay });
-      });
-
-      nameTitle.appendChild(wordSpan);
-
-      // Natural pause beat between "ANIMESH" and "MISHRA"
-      if (wordIdx === 0) {
-        step += 1;
-      }
-    });
-
-    // Force initial layout paint (translateY(110%), opacity: 0, blur(6px)) before starting sequential rise
-    void nameTitle.offsetHeight;
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        charSpans.forEach(({ el, delay }) => {
-          const t = setTimeout(() => {
-            el.classList.add("is-revealed");
-          }, delay);
-          revealTimers.push(t);
-        });
-
-        // Reveal subtitle separately ONLY after the final letter ('A') finishes rising
-        if (subtitleEl) {
-          const subtitleDelay = lastCharDelay + 540;
-          const st = setTimeout(() => {
-            subtitleEl.classList.add("is-revealed");
-          }, subtitleDelay);
-          revealTimers.push(st);
-        }
-      });
-    });
-  }
-
-  const percentEl = document.getElementById("introPercentCounter");
-  const fillEl = document.getElementById("introProgressFill");
-  const statusEl = document.getElementById("introStatusText");
-  const skipBtn = document.getElementById("introSkipBtn");
-
-  // Track real page & asset readiness while respecting full sequential letter reveal
-  let readinessTarget = 38;
-  let isWindowLoaded = document.readyState === "complete";
-  let isExited = false;
-  let rafId = null;
-
-  const startTime = performance.now();
-  const minChoreographyMs = lastCharDelay + 1150; // Complete name + subtitle cleanly visible before exit
-  const maxSafetyMs = 3400;
-
-  function updateReadiness(val) {
-    if (val > readinessTarget) readinessTarget = val;
-  }
-
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => updateReadiness(65)).catch(() => updateReadiness(65));
-  } else {
-    updateReadiness(65);
-  }
-
-  const heroImg = document.querySelector(".hero-portrait-img");
-  if (heroImg) {
-    if (heroImg.complete) {
-      updateReadiness(88);
-    } else {
-      heroImg.addEventListener("load", () => updateReadiness(88), { once: true });
-      heroImg.addEventListener("error", () => updateReadiness(88), { once: true });
-      setTimeout(() => updateReadiness(88), 1400);
+  // If intro3d.js failed to mount at all within 2.5s, unlock gracefully
+  const moduleTimer = setTimeout(() => {
+    if (!window.__INTRO_3D_INITIALIZED__ && !root.classList.contains("intro-done")) {
+      unlockPortfolio();
     }
-  } else {
-    updateReadiness(88);
-  }
+  }, 2500);
 
-  if (isWindowLoaded) {
-    updateReadiness(100);
-  } else {
-    window.addEventListener("load", () => {
-      isWindowLoaded = true;
-      updateReadiness(100);
-    }, { once: true });
-  }
-
-  const safetyTimer = setTimeout(() => {
-    isWindowLoaded = true;
-    updateReadiness(100);
-  }, maxSafetyMs);
-
-  let currentPercent = 0;
-
-  function updateStatusText(pct) {
-    if (!statusEl) return;
-    if (pct >= 100) {
-      statusEl.textContent = "EXPERIENCE READY";
-      statusEl.style.color = "#ffffff";
-    } else if (pct >= 88) {
-      statusEl.textContent = "CALIBRATING MOTION";
-    } else if (pct >= 48) {
-      statusEl.textContent = "LOADING INTERFACE";
-    } else {
-      statusEl.textContent = "INITIALIZING EXPERIENCE";
+  // Absolute maximum watchdog (13.5s) so page can never stay locked
+  const maxTimer = setTimeout(() => {
+    if (!root.classList.contains("intro-done")) {
+      unlockPortfolio();
     }
-  }
+  }, 13500);
 
-  function handleIntroEscape(e) {
-    if (e.key === "Escape" && !isExited) {
-      triggerStage4Exit(true);
-    }
-  }
-  window.addEventListener("keydown", handleIntroEscape);
-
-  function triggerStage4Exit(immediate = false) {
-    if (isExited) return;
-    isExited = true;
-    clearTimeout(safetyTimer);
-    revealTimers.forEach(t => clearTimeout(t));
-    if (rafId) cancelAnimationFrame(rafId);
-    window.removeEventListener("keydown", handleIntroEscape);
-
-    if (immediate) {
-      charSpans.forEach(({ el }) => el.classList.add("is-revealed"));
-      if (subtitleEl) subtitleEl.classList.add("is-revealed");
-    }
-
-    if (percentEl) percentEl.textContent = "100%";
-    if (fillEl) fillEl.style.width = "100%";
-    updateStatusText(100);
-
-    const beatDelay = immediate ? 0 : 160;
-    setTimeout(() => {
-      // Begin continuous handoff to Hero while lifting clip-path curtain
-      root.classList.add("intro-revealing");
-      intro.classList.add("is-exiting");
-
-      // Restore scrolling and clean up intro node right as curtain clears
-      setTimeout(() => {
-        root.classList.add("intro-done");
-        root.classList.remove("intro-pending");
-        intro.classList.add("is-done");
-        intro.setAttribute("aria-hidden", "true");
-      }, 860);
-    }, beatDelay);
-  }
-
-  function tickProgress(now) {
-    if (isExited) return;
-
-    const elapsed = now - startTime;
-    const minGateProgress = Math.min((elapsed / minChoreographyMs) * 100, 100);
-
-    const target = isWindowLoaded && elapsed >= minChoreographyMs
-      ? 100
-      : Math.min(readinessTarget, Math.max(minGateProgress, 10));
-
-    currentPercent += (target - currentPercent) * 0.14;
-    if (target === 100 && currentPercent > 99.2) {
-      currentPercent = 100;
-    }
-
-    const displayPct = Math.min(100, Math.round(currentPercent));
-    if (percentEl) percentEl.textContent = `${String(displayPct).padStart(2, "0")}%`;
-    if (fillEl) fillEl.style.width = `${currentPercent.toFixed(2)}%`;
-    updateStatusText(displayPct);
-
-    if (displayPct >= 100 && elapsed >= minChoreographyMs) {
-      triggerStage4Exit(false);
-      return;
-    }
-
-    rafId = requestAnimationFrame(tickProgress);
-  }
-
-  rafId = requestAnimationFrame(tickProgress);
-
-  // Accessible Skip via Button
-  if (skipBtn) {
-    skipBtn.addEventListener("click", () => triggerStage4Exit(true));
-  }
-
-  // Prevent intro trap when browser restores page from bfcache
-  window.addEventListener("pageshow", (e) => {
-    if (e.persisted && !isExited) {
-      triggerStage4Exit(true);
-    }
-  });
+  window.addEventListener("intro3d:complete", () => {
+    clearTimeout(moduleTimer);
+    clearTimeout(maxTimer);
+  }, { once: true });
 }
 
 // Scroll-Triggered Reveal Animations (Individual Elements Only — Never Hiding Whole Sections)
@@ -1772,9 +1571,9 @@ function initHeroParallax() {
   }, { passive: true });
 }
 
-// Global Listener for Certificates Initialization, Cinematic Entry & Portfolio Animations
+// Global Listener for Certificates Initialization, Safety Watchdog & Portfolio Animations
 document.addEventListener("DOMContentLoaded", () => {
-  initCinematicEntry();
+  initIntroSafetyFallback();
   initCertificates();
   initScrollAnimations();
   initStatCounters();

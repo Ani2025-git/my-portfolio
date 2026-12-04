@@ -31,8 +31,19 @@
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
+  <!-- Three.js & GSAP Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
+      }
+    }
+  </script>
+
   <!-- Master Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <noscript><style>.cinematic-intro{display:none!important;}</style></noscript>
   <script>
     (function () {
@@ -50,69 +61,32 @@
 <body>
 
   <!-- ==========================================================================
-       CINEMATIC ENTRY ANIMATION (STAGES 1–4)
+       3D KINETIC TYPOGRAPHY ENTRY ANIMATION (THREE.JS + GSAP)
        ========================================================================== -->
-  <div class="cinematic-intro" id="cinematicIntro" role="status" aria-live="polite" aria-label="Portfolio introduction sequence">
-    <!-- Stage 1: Subtle Atmospheric & Architectural Backdrop -->
-    <div class="intro-bg-layer" aria-hidden="true">
-      <div class="intro-radial-aura"></div>
-      <div class="intro-dot-grid"></div>
-      <div class="intro-arch-lines">
-        <span class="intro-arch-line"><i class="intro-line-glint"></i></span>
-        <span class="intro-arch-line"><i class="intro-line-glint"></i></span>
-        <span class="intro-arch-line"><i class="intro-line-glint"></i></span>
-        <span class="intro-arch-line"><i class="intro-line-glint"></i></span>
-      </div>
+  <div class="cinematic-intro" id="cinematicIntro" role="status" aria-live="polite" aria-label="Portfolio 3D introduction sequence">
+    <!-- WebGL Studio Canvas Mount -->
+    <div class="intro-webgl-mount" id="introWebglMount" aria-hidden="true"></div>
+
+    <!-- Phase 1: Central White Circular Element -->
+    <div class="intro-center-circle" id="introCenterCircle" aria-hidden="true"></div>
+
+    <!-- Phase 5: Subtitle Overlay beneath 3D PORTFOLIO Title -->
+    <div class="intro-role-layer" id="introRoleLayer">
+      <p class="intro-role-subtitle" id="introRoleSubtitle">JAVA FULL-STACK DEVELOPER</p>
     </div>
 
-    <!-- Center Stage: Identity Emblem + Masked Typography + Loading Sequence -->
-    <div class="intro-stage-center">
-      <!-- Stage 1: Minimal Developer Identity Emblem -->
-      <div class="intro-emblem" aria-hidden="true">
-        <svg class="intro-reticle-svg" viewBox="0 0 92 92" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle class="reticle-ring-outer" cx="46" cy="46" r="43" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
-          <circle class="reticle-ring-arc" cx="46" cy="46" r="43" stroke="url(#introArcGrad)" stroke-width="1.5" stroke-linecap="round" />
-          <path class="reticle-bracket-left" d="M24 33 L15 46 L24 59" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path class="reticle-bracket-right" d="M68 33 L77 46 L68 59" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-          <defs>
-            <linearGradient id="introArcGrad" x1="0" y1="0" x2="92" y2="92" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#ffffff" />
-              <stop offset="55%" stop-color="#e11d48" />
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.2" />
-            </linearGradient>
-          </defs>
-        </svg>
-        <span class="intro-monogram">AM<span class="intro-monogram-dot">.</span></span>
-      </div>
-
-      <!-- Stage 2: Masked Character-by-Character Name & Role Reveal -->
-      <div class="intro-identity-block">
-        <h2 class="intro-name-title" id="introNameTitle" aria-label="ANIMESH MISHRA"></h2>
-        <div class="intro-subtitle-mask">
-          <p class="intro-subtitle-text" id="introSubtitleText">FRONTEND DEVELOPER &amp; UI ENGINEER</p>
-        </div>
-      </div>
-
-      <!-- Stage 3: Precision Hairline Progress & Tabular Counter -->
-      <div class="intro-loader-hud">
-        <div class="intro-hud-meta">
-          <span class="intro-status-label" id="introStatusText">INITIALIZING EXPERIENCE</span>
-          <span class="intro-percent-counter" id="introPercentCounter">00%</span>
-        </div>
-        <div class="intro-progress-track">
-          <div class="intro-progress-fill" id="introProgressFill"></div>
-        </div>
-      </div>
+    <!-- Fallback Stage (Activated automatically if WebGL or 3D font is unavailable) -->
+    <div class="intro-fallback-stage" id="introFallbackStage" aria-hidden="true">
+      <div class="intro-fallback-name" id="introFallbackName">ANIMESH MISHRA</div>
+      <div class="intro-fallback-title" id="introFallbackTitle">PORTFOLIO</div>
+      <div class="intro-fallback-sub" id="introFallbackSub">JAVA FULL-STACK DEVELOPER</div>
     </div>
 
-    <!-- Subtle Accessible Skip Trigger -->
+    <!-- Accessible Skip Button -->
     <button type="button" class="intro-skip-btn" id="introSkipBtn" aria-label="Skip intro animation">
       <span>SKIP</span>
       <i class="fas fa-arrow-right" aria-hidden="true"></i>
     </button>
-
-    <!-- Stage 4: Bottom Luminous Edge for Clip-Path Curtain Wipe -->
-    <div class="intro-curtain-edge" aria-hidden="true"></div>
   </div>
 
   <!-- Subtle Architectural Canvas Lines (Unfold Signature) -->
@@ -1180,7 +1154,8 @@ Type <span style="color:#60a5fa;">help</span> to see available commands.
     </div>
   </footer>
 
-  <!-- Master JavaScript File -->
-  <script src="script.js?v=3"></script>
+  <!-- Master JavaScript & Modular 3D Entry Animation -->
+  <script src="script.js?v=4"></script>
+  <script type="module" src="intro3d.js?v=1"></script>
 </body>
 </html>

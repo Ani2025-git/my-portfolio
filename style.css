@@ -2644,7 +2644,7 @@ footer {
 }
 
 /* ==========================================================================
-   CINEMATIC ENTRY ANIMATION (STAGES 1–4)
+   3D KINETIC TYPOGRAPHY ENTRY ANIMATION (THREE.JS + GSAP)
    ========================================================================== */
 html.intro-pending:not(.intro-done),
 html.intro-pending:not(.intro-done) body {
@@ -2664,349 +2664,118 @@ html.intro-skipped .cinematic-intro {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  clip-path: inset(0 0 0 0);
-  -webkit-clip-path: inset(0 0 0 0);
-  transition: clip-path 0.85s cubic-bezier(0.77, 0, 0.175, 1),
-              -webkit-clip-path 0.85s cubic-bezier(0.77, 0, 0.175, 1);
-  will-change: clip-path;
-}
-
-.cinematic-intro.is-exiting {
-  clip-path: inset(0 0 100% 0);
-  -webkit-clip-path: inset(0 0 100% 0);
-  pointer-events: none;
 }
 
 .cinematic-intro.is-done {
   display: none !important;
 }
 
-/* Stage 1: Atmospheric Background & Architectural Lines */
-.intro-bg-layer {
+/* Fullscreen Three.js Canvas Mount */
+.intro-webgl-mount {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
   pointer-events: none;
-  overflow: hidden;
 }
 
-.intro-radial-aura {
+.intro-webgl-mount canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Phase 1: Central White Circular Element */
+.intro-center-circle {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(760px, 110vw);
-  height: min(760px, 110vw);
-  transform: translate(-50%, -50%) scale(0.92);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(225, 29, 72, 0.08) 0%,
-    rgba(255, 255, 255, 0.035) 32%,
-    rgba(0, 0, 0, 0) 68%
-  );
-  filter: blur(36px);
-  animation: introAuraPulse 3.6s ease-in-out infinite alternate;
-}
-
-@keyframes introAuraPulse {
-  0% {
-    opacity: 0.55;
-    transform: translate(-50%, -50%) scale(0.88);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.08);
-  }
-}
-
-.intro-dot-grid {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.75) 0%, transparent 65%);
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.75) 0%, transparent 65%);
-  opacity: 0.45;
-}
-
-.intro-arch-lines {
-  position: absolute;
-  inset: 0;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-  display: flex;
-  justify-content: space-between;
-}
-
-.intro-arch-line {
-  position: relative;
-  width: 1px;
-  height: 100%;
-  background: rgba(255, 255, 255, 0.045);
-  overflow: hidden;
-}
-
-.intro-line-glint {
-  position: absolute;
-  top: -120px;
-  left: 0;
-  width: 1px;
-  height: 120px;
-  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.4), transparent);
-  animation: introLineScan 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.intro-arch-line:nth-child(2) .intro-line-glint { animation-delay: 0.45s; }
-.intro-arch-line:nth-child(3) .intro-line-glint { animation-delay: 0.9s; }
-.intro-arch-line:nth-child(4) .intro-line-glint { animation-delay: 1.35s; }
-
-@keyframes introLineScan {
-  0% { transform: translateY(0); opacity: 0; }
-  20% { opacity: 0.8; }
-  80% { opacity: 0.8; }
-  100% { transform: translateY(115vh); opacity: 0; }
-}
-
-/* Center Choreography Container */
-.intro-stage-center {
-  position: relative;
+  background: #ffffff;
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.85), 0 0 48px rgba(255, 255, 255, 0.35);
+  transform: scale(0);
+  opacity: 0;
   z-index: 2;
-  width: 100%;
-  max-width: 780px;
-  padding: 0 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
 }
 
-.cinematic-intro.is-exiting .intro-stage-center {
-  opacity: 0;
-  transform: translateY(-28px) scale(0.97);
-}
-
-/* Stage 1: Developer Identity Emblem */
-.intro-emblem {
-  position: relative;
-  width: 86px;
-  height: 86px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 28px;
-  animation: introEmblemIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes introEmblemIn {
-  0% {
-    opacity: 0;
-    transform: scale(0.84);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.intro-reticle-svg {
+/* Phase 5: Subtitle Overlay beneath 3D PORTFOLIO Title */
+.intro-role-layer {
   position: absolute;
-  inset: 0;
+  top: calc(50% + clamp(54px, 7.5vw, 90px));
+  left: 0;
   width: 100%;
-  height: 100%;
+  padding: 0 20px;
+  text-align: center;
+  z-index: 3;
+  pointer-events: none;
 }
 
-.reticle-ring-arc {
-  stroke-dasharray: 270;
-  stroke-dashoffset: 270;
-  transform-origin: center;
-  animation: introArcDraw 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards,
-             introArcRotate 10s linear infinite;
-}
-
-@keyframes introArcDraw {
-  to { stroke-dashoffset: 68; }
-}
-
-@keyframes introArcRotate {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.reticle-bracket-left,
-.reticle-bracket-right {
-  stroke-dasharray: 40;
-  stroke-dashoffset: 40;
-  animation: introBracketDraw 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
-}
-
-@keyframes introBracketDraw {
-  to { stroke-dashoffset: 0; }
-}
-
-.intro-monogram {
-  font-family: var(--font-heading);
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: #ffffff;
-  opacity: 0;
-  animation: introMonogramFade 0.5s ease 0.2s forwards;
-}
-
-.intro-monogram-dot {
-  color: var(--accent-dot);
-  font-size: 24px;
-  line-height: 0;
-}
-
-@keyframes introMonogramFade {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* Stage 2: Masked Character-by-Character Name & Role Reveal */
-.intro-identity-block {
-  margin-bottom: 36px;
-}
-
-.intro-name-title {
-  font-family: var(--font-heading);
-  font-size: clamp(24px, 5vw, 54px);
-  font-weight: 800;
-  letter-spacing: 0;
-  line-height: 1.2;
-  color: #ffffff;
-  margin: 0 0 14px 0;
-  text-transform: uppercase;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: 0.44em;
-  row-gap: 0.14em;
-}
-
-.intro-word {
-  display: inline-flex;
-  align-items: baseline;
-  white-space: nowrap;
-}
-
-.intro-char-mask {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: bottom;
-  line-height: 1.18;
-  padding: 0.04em 0.02em;
-  margin-right: 0.11em;
-}
-
-.intro-char-mask:last-child {
-  margin-right: 0;
-}
-
-.intro-char {
-  display: inline-block;
-  transform: translateY(110%);
-  opacity: 0;
-  filter: blur(6px);
-  will-change: transform, opacity, filter;
-  transition: transform 0.62s cubic-bezier(0.215, 0.61, 0.355, 1),
-              opacity 0.56s cubic-bezier(0.215, 0.61, 0.355, 1),
-              filter 0.58s cubic-bezier(0.215, 0.61, 0.355, 1);
-}
-
-.intro-char.is-revealed {
-  transform: translateY(0);
-  opacity: 1;
-  filter: blur(0);
-}
-
-.intro-subtitle-mask {
-  overflow: hidden;
-  padding: 0.1em 0;
-}
-
-.intro-subtitle-text {
+.intro-role-subtitle {
   font-family: var(--font-body);
-  font-size: clamp(10.5px, 1.35vw, 13px);
+  font-size: clamp(10.5px, 1.35vw, 13.5px);
   font-weight: 500;
   letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: #cfd4de;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
   margin: 0;
-  transform: translateY(20px);
   opacity: 0;
-  filter: blur(3px);
-  will-change: transform, opacity, filter, letter-spacing;
-  transition: transform 0.6s cubic-bezier(0.215, 0.61, 0.355, 1),
-              opacity 0.55s cubic-bezier(0.215, 0.61, 0.355, 1),
-              filter 0.55s cubic-bezier(0.215, 0.61, 0.355, 1),
-              letter-spacing 0.65s cubic-bezier(0.215, 0.61, 0.355, 1);
+  transform: translateY(16px);
 }
 
-.intro-subtitle-text.is-revealed {
-  transform: translateY(0);
-  opacity: 1;
-  filter: blur(0);
-  letter-spacing: 0.28em;
-}
-
-/* Stage 3: Precision Hairline Progress & Counter */
-.intro-loader-hud {
-  width: 100%;
-  max-width: 320px;
-  opacity: 0;
-  transform: translateY(10px);
-  animation: introHudFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards;
-}
-
-@keyframes introHudFade {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.intro-hud-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-  font-family: monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.intro-status-label {
-  color: var(--text-muted);
-  transition: color 0.25s ease;
-}
-
-.intro-percent-counter {
-  color: #ffffff;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.intro-progress-track {
-  width: 100%;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
-  overflow: hidden;
+/* Fallback Stage (Only visible if WebGL or 3D Font fails) */
+.intro-fallback-stage {
   position: relative;
+  z-index: 2;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 24px;
+  pointer-events: none;
 }
 
-.intro-progress-fill {
-  width: 0%;
-  height: 100%;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0%, #ffffff 78%, #e11d48 100%);
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
-  border-radius: 999px;
-  will-change: width;
+.intro-fallback-stage.is-active {
+  display: flex;
+}
+
+.intro-fallback-name,
+.intro-fallback-title {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  background: linear-gradient(180deg, #ffffff 0%, #c8cdd6 48%, #7d838e 74%, #e5e9f0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.9));
+  opacity: 0;
+}
+
+.intro-fallback-name {
+  font-size: clamp(24px, 5vw, 52px);
+}
+
+.intro-fallback-title {
+  position: absolute;
+  font-size: clamp(28px, 6vw, 62px);
+}
+
+.intro-fallback-sub {
+  margin-top: 24px;
+  font-family: var(--font-body);
+  font-size: clamp(10.5px, 1.35vw, 13px);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #cfd4de;
+  opacity: 0;
 }
 
 /* Skip Button */
@@ -3014,7 +2783,7 @@ html.intro-skipped .cinematic-intro {
   position: absolute;
   bottom: 28px;
   right: 28px;
-  z-index: 3;
+  z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -3029,8 +2798,12 @@ html.intro-skipped .cinematic-intro {
   letter-spacing: 0.18em;
   cursor: pointer;
   opacity: 0;
-  animation: introHudFade 0.5s ease 0.55s forwards;
+  animation: introSkipFade 0.5s ease 0.5s forwards;
   transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+@keyframes introSkipFade {
+  to { opacity: 1; }
 }
 
 .intro-skip-btn:hover,
@@ -3043,51 +2816,18 @@ html.intro-skipped .cinematic-intro {
 }
 
 .cinematic-intro.is-exiting .intro-skip-btn {
-  opacity: 0;
+  opacity: 0 !important;
   pointer-events: none;
 }
 
-/* Bottom Horizon Glow Edge During Curtain Wipe */
-.intro-curtain-edge {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.35) 50%, transparent 95%);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.cinematic-intro.is-exiting .intro-curtain-edge {
-  opacity: 1;
-}
-
-/* Mobile Tuning for Intro */
+/* Mobile Tuning for 3D Intro */
 @media (max-width: 600px) {
-  .intro-emblem {
-    width: 72px;
-    height: 72px;
-    margin-bottom: 22px;
+  .intro-role-layer {
+    top: calc(50% + 52px);
   }
-  .intro-monogram {
-    font-size: 17px;
-  }
-  .intro-name-title {
-    column-gap: 0.36em;
-    margin-bottom: 10px;
-  }
-  .intro-char-mask {
-    margin-right: 0.08em;
-  }
-  .intro-subtitle-text {
-    letter-spacing: 0.22em;
-  }
-  .intro-subtitle-text.is-revealed {
-    letter-spacing: 0.16em;
-  }
-  .intro-loader-hud {
-    max-width: 270px;
+  .intro-role-subtitle {
+    letter-spacing: 0.2em;
+    font-size: 10.5px;
   }
   .intro-skip-btn {
     bottom: 20px;
