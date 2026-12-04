@@ -1,11 +1,11 @@
 /* ==========================================================================
-   PREMIUM 3D KINETIC TYPOGRAPHY ENTRY ANIMATION (THREE.JS + GSAP)
-   5-Phase Sequence (~6.7s):
-   1. Black screen + central white circle
-   2. Abstract 3D exclamation sculpture formation
-   3. Metallic chrome 3D letters assembling into Mr. Ani
-   4. 3D transformation into PORTFOLIO
-   5. FULL STACK DEVELOPER + glowing star particles -> Hero reveal
+   REFINED 3D KINETIC TYPOGRAPHY ENTRY ANIMATION (THREE.JS + GSAP)
+   Studio-Grade 5-Phase Choreography (~6.7s):
+   1. Pitch black + central luminous white circle
+   2. Seamless morph into sculptural brushed-chrome 3D exclamation totem
+   3. Precision brushed-chrome 3D letters assembling into Mr. Ani
+   4. Connected center-outward 3D transformation into PORTFOLIO
+   5. FULL STACK DEVELOPER + multi-depth star particles -> Hero reveal
    ========================================================================== */
 
 const FONT_URL = "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/fonts/helvetiker_bold.typeface.json";
@@ -81,6 +81,38 @@ function loadFontWithTimeout(FontLoader, url, timeoutMs = 3200) {
   });
 }
 
+// Procedural brushed-silver hairline roughness/bump map for realistic metallic highlights
+function createBrushedMetalTexture(THREE) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#8c8c8c";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let y = 0; y < canvas.height; y++) {
+    const v = 118 + Math.floor(Math.random() * 54);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(0, y, canvas.width, 1);
+
+    if (Math.random() > 0.6) {
+      const glint = 185 + Math.floor(Math.random() * 45);
+      const startX = Math.random() * 260;
+      const len = 90 + Math.random() * 220;
+      ctx.fillStyle = `rgba(${glint},${glint},${glint},0.45)`;
+      ctx.fillRect(startX, y, len, 1);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createStarTexture(THREE) {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
@@ -89,8 +121,8 @@ function createStarTexture(THREE) {
 
   const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   grad.addColorStop(0, "rgba(255, 255, 255, 1)");
-  grad.addColorStop(0.28, "rgba(255, 255, 255, 0.85)");
-  grad.addColorStop(0.65, "rgba(215, 225, 255, 0.2)");
+  grad.addColorStop(0.22, "rgba(255, 255, 255, 0.9)");
+  grad.addColorStop(0.55, "rgba(220, 228, 248, 0.22)");
   grad.addColorStop(1, "rgba(0, 0, 0, 0)");
 
   ctx.fillStyle = grad;
@@ -101,19 +133,24 @@ function createStarTexture(THREE) {
   return tex;
 }
 
-function createChromeMaterial(THREE, baseProps = {}) {
-  return new THREE.MeshStandardMaterial({
-    color: 0xe7ebf2,
-    metalness: 0.94,
-    roughness: 0.16,
-    envMapIntensity: 1.4,
+function createChromeMaterial(THREE, brushedTex, baseProps = {}) {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xe6eaf0,
+    metalness: 0.96,
+    roughness: 0.19,
+    roughnessMap: brushedTex,
+    bumpMap: brushedTex,
+    bumpScale: 0.005,
+    clearcoat: 0.32,
+    clearcoatRoughness: 0.14,
+    envMapIntensity: 1.55,
     transparent: true,
     opacity: 1,
     ...baseProps
   });
 }
 
-function build3DTextRow(THREE, TextGeometry, font, text, size, depth, gapRatio = 0.14) {
+function build3DTextRow(THREE, TextGeometry, font, brushedTex, text, size, depth, gapRatio = 0.14) {
   const letters = [];
   const rawChars = text.split("");
   const glyphs = [];
@@ -134,12 +171,12 @@ function build3DTextRow(THREE, TextGeometry, font, text, size, depth, gapRatio =
       font,
       size,
       depth,
-      curveSegments: 6,
+      curveSegments: 8,
       bevelEnabled: true,
-      bevelThickness: depth * 0.12,
-      bevelSize: size * 0.025,
+      bevelThickness: depth * 0.13,
+      bevelSize: size * 0.026,
       bevelOffset: 0,
-      bevelSegments: 3
+      bevelSegments: 4
     });
     geom.computeBoundingBox();
     const box = geom.boundingBox;
@@ -171,7 +208,7 @@ function build3DTextRow(THREE, TextGeometry, font, text, size, depth, gapRatio =
     g.geom.translate(-g.centerX, -rowMidY, -g.centerZ);
 
     const posX = cursorX + g.width / 2;
-    const mat = createChromeMaterial(THREE, { opacity: 0 });
+    const mat = createChromeMaterial(THREE, brushedTex, { opacity: 0 });
     const mesh = new THREE.Mesh(g.geom, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -286,6 +323,7 @@ export async function initThreeCinematicIntro() {
   let camera = null;
   let pmremGenerator = null;
   let envRT = null;
+  let brushedTexture = null;
   let starTexture = null;
   let maxSceneSpan = 10;
   let gsapRef = null;
@@ -312,6 +350,9 @@ export async function initThreeCinematicIntro() {
     disposableMaterials.forEach((m) => {
       try { m.dispose(); } catch (e) {}
     });
+    if (brushedTexture) {
+      try { brushedTexture.dispose(); } catch (e) {}
+    }
     if (starTexture) {
       try { starTexture.dispose(); } catch (e) {}
     }
@@ -357,13 +398,13 @@ export async function initThreeCinematicIntro() {
     if (gsapRef) {
       gsapRef.to(introEl, {
         opacity: 0,
-        duration: 0.72,
+        duration: 0.78,
         ease: "power2.inOut",
         onComplete: completeDomTransition
       });
     } else if (typeof introEl.animate === "function") {
       const anim = introEl.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 700,
+        duration: 750,
         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
         fill: "forwards"
       });
@@ -395,10 +436,10 @@ export async function initThreeCinematicIntro() {
     const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
     const vFovRad = THREE.MathUtils.degToRad(camera.fov);
     const hFovTan = Math.tan(vFovRad / 2) * aspect;
-    const requiredZ = (maxSceneSpan / 2) / (hFovTan * 0.8);
-    camera.userData.baseZ = Math.max(8.5, Math.min(26, requiredZ));
-    if (!masterTl || masterTl.time() < 1.8) {
-      camera.position.z = camera.userData.baseZ + 1.1;
+    const requiredZ = (maxSceneSpan / 2) / (hFovTan * 0.78);
+    camera.userData.baseZ = Math.max(8.8, Math.min(26, requiredZ));
+    if (!masterTl || masterTl.time() < 1.75) {
+      camera.position.z = camera.userData.baseZ + 1.8;
     }
   }
 
@@ -470,7 +511,7 @@ export async function initThreeCinematicIntro() {
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.28;
+    renderer.toneMappingExposure = 1.32;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     webglMount.appendChild(renderer.domElement);
@@ -484,117 +525,147 @@ export async function initThreeCinematicIntro() {
     scene.environment = envRT.texture;
     roomEnv.dispose();
 
-    camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
-    camera.position.set(0, 0.15, 11);
+    camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+    camera.position.set(0, 0.55, 12);
 
-    // Cinematic Studio Lighting & Soft Shadows
-    const keySpot = new THREE.SpotLight(0xffffff, 68, 45, Math.PI / 4.5, 0.7, 1.3);
-    keySpot.position.set(2.5, 6.8, 7.5);
+    // Multi-Light Cinematic Studio Rig
+    const keySpot = new THREE.SpotLight(0xffffff, 78, 42, Math.PI / 4.8, 0.72, 1.25);
+    keySpot.position.set(2.2, 6.4, 7.2);
     keySpot.castShadow = true;
     keySpot.shadow.mapSize.set(1024, 1024);
-    keySpot.shadow.bias = -0.0005;
+    keySpot.shadow.radius = 4;
+    keySpot.shadow.bias = -0.0004;
     scene.add(keySpot);
 
-    const rimLeft = new THREE.DirectionalLight(0xdbeafe, 2.4);
-    rimLeft.position.set(-7, 3.2, -4.5);
-    scene.add(rimLeft);
+    const rimTopLeft = new THREE.DirectionalLight(0xe2e8f0, 3.0);
+    rimTopLeft.position.set(-7.5, 4.0, -4.5);
+    scene.add(rimTopLeft);
 
-    const fillRight = new THREE.PointLight(0xf8fafc, 22, 30, 1.4);
-    fillRight.position.set(5.5, -2.2, 5.5);
-    scene.add(fillRight);
+    const rimBottomRight = new THREE.DirectionalLight(0x94a3b8, 1.65);
+    rimBottomRight.position.set(6.5, -3.5, -3.0);
+    scene.add(rimBottomRight);
 
+    const sweepLight = new THREE.PointLight(0xffffff, 28, 28, 1.35);
+    sweepLight.position.set(-6.5, 1.2, 5.2);
+    scene.add(sweepLight);
+
+    // Soft Shadow-Receiving Studio Stage Floor closer beneath floating typography
     const floorGeom = new THREE.PlaneGeometry(50, 50);
-    const floorMat = new THREE.ShadowMaterial({ opacity: 0.42 });
+    const floorMat = new THREE.ShadowMaterial({ opacity: 0.48 });
     const shadowFloor = new THREE.Mesh(floorGeom, floorMat);
     shadowFloor.rotation.x = -Math.PI / 2;
-    shadowFloor.position.y = -2.25;
+    shadowFloor.position.y = -1.55;
     shadowFloor.receiveShadow = true;
     scene.add(shadowFloor);
     disposableGeometries.push(floorGeom);
     disposableMaterials.push(floorMat);
 
-    // Phase 2: Abstract 3D Exclamation-Mark-Like Chrome Sculpture
-    const exclamationGroup = new THREE.Group();
-    exclamationGroup.scale.set(0.01, 0.01, 0.01);
-    exclamationGroup.position.set(0, 0.1, -4.2);
+    // Procedural Brushed Chrome Micro-Grain Texture
+    brushedTexture = createBrushedMetalTexture(THREE);
 
-    const sculptMat = createChromeMaterial(THREE, { opacity: 0 });
-    const stemGeom = new THREE.CylinderGeometry(0.18, 0.075, 1.42, 28);
-    const topCapGeom = new THREE.SphereGeometry(0.18, 24, 24);
-    const bottomCapGeom = new THREE.SphereGeometry(0.075, 18, 18);
-    const dotGeom = new THREE.SphereGeometry(0.175, 28, 28);
-    const ringGeom = new THREE.TorusGeometry(0.95, 0.014, 12, 64);
+    // Phase 2: Seamless LatheGeometry 3D Exclamation Totem + Polished Orb + Halo Ring
+    const exclamationGroup = new THREE.Group();
+    exclamationGroup.scale.set(0.08, 0.08, 0.08);
+    exclamationGroup.position.set(0, 0.08, -3.2);
+    exclamationGroup.rotation.set(0.32, -Math.PI * 0.85, 0.14);
+
+    const sculptMat = createChromeMaterial(THREE, brushedTexture, { opacity: 0 });
+    const lathePoints = [
+      new THREE.Vector2(0.001, -0.44),
+      new THREE.Vector2(0.055, -0.41),
+      new THREE.Vector2(0.085, -0.22),
+      new THREE.Vector2(0.14, 0.28),
+      new THREE.Vector2(0.195, 0.78),
+      new THREE.Vector2(0.198, 0.94),
+      new THREE.Vector2(0.148, 1.04),
+      new THREE.Vector2(0.075, 1.09),
+      new THREE.Vector2(0.001, 1.1)
+    ];
+    const stemGeom = new THREE.LatheGeometry(lathePoints, 36);
+    const dotGeom = new THREE.SphereGeometry(0.175, 32, 32);
+    const ringGeom = new THREE.TorusGeometry(1.04, 0.013, 16, 84);
 
     const stemMesh = new THREE.Mesh(stemGeom, sculptMat);
-    stemMesh.position.y = 0.35;
+    stemMesh.position.y = 0.24;
     stemMesh.castShadow = true;
 
-    const topCapMesh = new THREE.Mesh(topCapGeom, sculptMat);
-    topCapMesh.position.y = 1.06;
-    topCapMesh.castShadow = true;
-
-    const bottomCapMesh = new THREE.Mesh(bottomCapGeom, sculptMat);
-    bottomCapMesh.position.y = -0.36;
-
     const dotMesh = new THREE.Mesh(dotGeom, sculptMat);
-    dotMesh.position.y = -0.95;
+    dotMesh.position.y = -0.72;
     dotMesh.castShadow = true;
 
     const ringMesh = new THREE.Mesh(ringGeom, sculptMat);
-    ringMesh.rotation.set(Math.PI * 0.35, Math.PI * 0.18, 0);
+    ringMesh.rotation.set(Math.PI * 0.36, Math.PI * 0.16, 0);
 
-    exclamationGroup.add(stemMesh, topCapMesh, bottomCapMesh, dotMesh, ringMesh);
+    exclamationGroup.add(stemMesh, dotMesh, ringMesh);
     scene.add(exclamationGroup);
-    disposableGeometries.push(stemGeom, topCapGeom, bottomCapGeom, dotGeom, ringGeom);
+    disposableGeometries.push(stemGeom, dotGeom, ringGeom);
     disposableMaterials.push(sculptMat);
 
-    // Phase 3: "Mr. Ani" Metallic 3D Letters (Baseline-aligned single row on desktop & mobile)
+    // Phase 3: "Mr. Ani" Metallic 3D Letters (Baseline-aligned, radial entry trajectories)
     const nameGroup = new THREE.Group();
     const nameRow = build3DTextRow(
       THREE,
       TextGeometry,
       font,
+      brushedTexture,
       "Mr. Ani",
-      isPortraitMobile ? 0.78 : 0.92,
-      isPortraitMobile ? 0.24 : 0.28,
+      isPortraitMobile ? 0.8 : 0.94,
+      isPortraitMobile ? 0.24 : 0.3,
       0.13
     );
     const nameLetters = nameRow.letters;
     const nameSpan = nameRow.totalWidth;
 
+    const entryTrajectories = [
+      { dx: -4.2, dy: 2.1, dz: 3.4, rx: 1.6, ry: -2.1, rz: 0.9 },
+      { dx: -2.2, dy: -2.6, dz: -5.5, rx: -1.9, ry: 1.8, rz: -1.1 },
+      { dx: 0.2, dy: 2.9, dz: 4.1, rx: 2.2, ry: 1.4, rz: 0.7 },
+      { dx: 2.6, dy: -2.1, dz: -5.8, rx: -1.4, ry: -2.2, rz: 1.2 },
+      { dx: 4.1, dy: 2.4, dz: 3.8, rx: 1.8, ry: 2.0, rz: -0.8 },
+      { dx: 4.8, dy: -1.7, dz: -4.8, rx: -2.1, ry: -1.5, rz: 1.0 }
+    ];
+
     nameLetters.forEach((mesh, idx) => {
-      const angle = (idx / Math.max(nameLetters.length, 1)) * Math.PI * 2;
-      const radius = 3.8 + (idx % 3) * 1.4;
+      const traj = entryTrajectories[idx % entryTrajectories.length];
       mesh.position.set(
-        mesh.userData.targetX + Math.cos(angle) * radius,
-        mesh.userData.targetY + Math.sin(angle) * (radius * 0.65),
-        idx % 2 === 0 ? 4.2 : -6.8
+        mesh.userData.targetX + traj.dx,
+        mesh.userData.targetY + traj.dy,
+        traj.dz
       );
-      mesh.rotation.set(
-        ((idx % 2 === 0 ? 1 : -1) * Math.PI) * (0.8 + (idx % 3) * 0.35),
-        ((idx % 3 === 0 ? -1 : 1) * Math.PI) * (0.9 + (idx % 2) * 0.4),
-        ((idx % 2 === 0 ? -1 : 1) * Math.PI) * 0.6
-      );
+      mesh.rotation.set(traj.rx, traj.ry, traj.rz);
       nameGroup.add(mesh);
       disposableGeometries.push(mesh.geometry);
       disposableMaterials.push(mesh.material);
     });
     scene.add(nameGroup);
 
-    // Phase 4: PORTFOLIO Metallic 3D Letters
+    // Phase 4: PORTFOLIO Metallic 3D Letters (Center-outward unfold)
     const titleGroup = new THREE.Group();
-    const titleRow = build3DTextRow(THREE, TextGeometry, font, "PORTFOLIO", isPortraitMobile ? 0.72 : 1.02, 0.3, 0.16);
+    const titleRow = build3DTextRow(
+      THREE,
+      TextGeometry,
+      font,
+      brushedTexture,
+      "PORTFOLIO",
+      isPortraitMobile ? 0.74 : 1.04,
+      0.32,
+      0.16
+    );
     const titleLetters = titleRow.letters;
+    const midIdx = (titleLetters.length - 1) / 2;
+
     titleLetters.forEach((mesh, idx) => {
+      const normDist = idx - midIdx;
       mesh.position.set(
-        mesh.userData.targetX * 1.15,
-        mesh.userData.targetY - 0.35,
-        -4.6 - (idx % 3) * 0.7
+        mesh.userData.targetX * 0.45,
+        mesh.userData.targetY - 0.18,
+        -2.8 - Math.abs(normDist) * 0.45
       );
+      mesh.scale.set(0.68, 0.68, 0.68);
       mesh.rotation.set(
-        -Math.PI * 0.55,
-        (idx - titleLetters.length / 2) * 0.16,
-        (idx % 2 === 0 ? 0.22 : -0.22)
+        Math.PI * 0.58,
+        normDist * 0.22,
+        normDist * -0.06
       );
       titleGroup.add(mesh);
       disposableGeometries.push(mesh.geometry);
@@ -602,206 +673,284 @@ export async function initThreeCinematicIntro() {
     });
     scene.add(titleGroup);
 
-    maxSceneSpan = Math.max(nameSpan, titleRow.totalWidth, 7.5);
+    maxSceneSpan = Math.max(nameSpan, titleRow.totalWidth, 7.6);
     updateResponsiveCameraZ(THREE);
     window.addEventListener("resize", handleResize);
 
-    // Phase 5: Distant Star Particles (Optimized Count)
-    const starCount = isPortraitMobile ? 130 : 200;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      starPos[i * 3] = (Math.random() - 0.5) * 30;
-      starPos[i * 3 + 1] = (Math.random() - 0.5) * 18;
-      starPos[i * 3 + 2] = -16 + Math.random() * 18;
-    }
-    const starGeom = new THREE.BufferGeometry();
-    starGeom.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    // Phase 5: Two-Layer Star Particle Field (Distant Pinpoints + Closer Soft Bokeh Glints)
     starTexture = createStarTexture(THREE);
-    const starMat = new THREE.PointsMaterial({
+
+    const farCount = isPortraitMobile ? 105 : 165;
+    const farPos = new Float32Array(farCount * 3);
+    for (let i = 0; i < farCount; i++) {
+      farPos[i * 3] = (Math.random() - 0.5) * 32;
+      farPos[i * 3 + 1] = (Math.random() - 0.5) * 18;
+      farPos[i * 3 + 2] = -18 + Math.random() * 14;
+    }
+    const farGeom = new THREE.BufferGeometry();
+    farGeom.setAttribute("position", new THREE.BufferAttribute(farPos, 3));
+    const farMat = new THREE.PointsMaterial({
       color: 0xffffff,
-      size: 0.18,
+      size: 0.13,
       map: starTexture,
       transparent: true,
       opacity: 0,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
-    const starField = new THREE.Points(starGeom, starMat);
-    scene.add(starField);
-    disposableGeometries.push(starGeom);
-    disposableMaterials.push(starMat);
+    const farStars = new THREE.Points(farGeom, farMat);
+    scene.add(farStars);
 
-    // Render Loop
+    const nearCount = isPortraitMobile ? 28 : 48;
+    const nearPos = new Float32Array(nearCount * 3);
+    for (let i = 0; i < nearCount; i++) {
+      nearPos[i * 3] = (Math.random() - 0.5) * 20;
+      nearPos[i * 3 + 1] = (Math.random() - 0.5) * 12;
+      nearPos[i * 3 + 2] = -6 + Math.random() * 8;
+    }
+    const nearGeom = new THREE.BufferGeometry();
+    nearGeom.setAttribute("position", new THREE.BufferAttribute(nearPos, 3));
+    const nearMat = new THREE.PointsMaterial({
+      color: 0xe6ecff,
+      size: 0.24,
+      map: starTexture,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const nearStars = new THREE.Points(nearGeom, nearMat);
+    scene.add(nearStars);
+
+    disposableGeometries.push(farGeom, nearGeom);
+    disposableMaterials.push(farMat, nearMat);
+
+    // Smooth Render Loop with subtle star parallax
     const clock = new THREE.Clock();
     function renderLoop() {
       if (isFinished || !renderer) return;
-      const dt = clock.getDelta();
-      starField.rotation.y += dt * 0.025;
-      starField.rotation.x += dt * 0.008;
+      const dt = Math.min(clock.getDelta(), 0.05);
+      farStars.rotation.y += dt * 0.016;
+      nearStars.rotation.y += dt * 0.028;
+      nearStars.rotation.x += dt * 0.008;
+      camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(renderLoop);
     }
     rafId = requestAnimationFrame(renderLoop);
 
-    // Synchronized 5-Phase GSAP Master Timeline (~6.6 seconds)
+    // Master Synchronized 5-Phase GSAP Timeline (~6.75s)
     const baseZ = camera.userData.baseZ || 11;
     masterTl = gsap.timeline({
       onComplete: () => finishIntro(false)
     });
 
-    // Phase 1 (0.00s - 0.85s): Central white circle appears
+    // Phase 1 (0.00s - 0.80s): White circular element scales in & stretches into 3D formation
     masterTl.to(centerCircle, {
       scale: 1,
       opacity: 1,
-      duration: 0.55,
-      ease: "power3.out"
-    });
+      duration: 0.52,
+      ease: "expo.out"
+    }, 0.05);
     masterTl.to(centerCircle, {
-      scale: 0,
+      scaleX: 0.35,
+      scaleY: 2.1,
       opacity: 0,
-      duration: 0.28,
+      duration: 0.26,
       ease: "power2.in"
-    }, 0.72);
+    }, 0.62);
 
-    // Phase 2 (0.76s - 1.85s): 3D Exclamation sculpture emerges & rotates
+    // Phase 2 (0.66s - 1.80s): Sculptural 3D Exclamation Totem rises & pivots cleanly
     masterTl.to(sculptMat, {
       opacity: 1,
-      duration: 0.35,
+      duration: 0.34,
       ease: "power2.out"
-    }, 0.78);
+    }, 0.68);
     masterTl.to(exclamationGroup.scale, {
       x: 1,
       y: 1,
       z: 1,
-      duration: 0.85,
-      ease: "power3.out"
-    }, 0.78);
+      duration: 0.86,
+      ease: "expo.out"
+    }, 0.68);
     masterTl.to(exclamationGroup.position, {
-      z: 0.4,
-      duration: 0.9,
-      ease: "power3.out"
-    }, 0.78);
+      z: 0.55,
+      duration: 0.92,
+      ease: "expo.out"
+    }, 0.68);
     masterTl.to(exclamationGroup.rotation, {
-      y: Math.PI * 1.45,
-      x: -0.1,
-      duration: 1.05,
+      y: Math.PI * 1.15,
+      x: -0.06,
+      z: 0,
+      duration: 1.08,
       ease: "power2.inOut"
-    }, 0.78);
+    }, 0.68);
     masterTl.to(exclamationGroup.scale, {
-      x: 0.02,
-      y: 0.02,
-      z: 0.02,
-      duration: 0.36,
-      ease: "power2.in"
-    }, 1.56);
+      x: 0.04,
+      y: 0.04,
+      z: 0.04,
+      duration: 0.32,
+      ease: "power3.in"
+    }, 1.54);
     masterTl.to(sculptMat, {
       opacity: 0,
-      duration: 0.3,
+      duration: 0.26,
       ease: "power2.in"
-    }, 1.6);
+    }, 1.56);
 
-    // Phase 3 (1.72s - 3.75s): Metallic 3D letters rotate & assemble into Mr. Ani
+    // Phase 3 (1.68s - 3.75s): Brushed Chrome Letters Assemble into "Mr. Ani" + Camera Dolly
     masterTl.to(camera.position, {
       z: baseZ,
-      duration: 1.8,
-      ease: "power2.out"
-    }, 1.72);
+      y: 0.14,
+      duration: 2.1,
+      ease: "power3.out"
+    }, 1.65);
 
     nameLetters.forEach((mesh, idx) => {
-      const startAt = 1.75 + idx * 0.09;
+      const startAt = 1.7 + idx * 0.09;
       masterTl.to(mesh.material, {
         opacity: 1,
-        duration: 0.45,
+        duration: 0.42,
         ease: "power2.out"
       }, startAt);
       masterTl.to(mesh.position, {
         x: mesh.userData.targetX,
         y: mesh.userData.targetY,
         z: mesh.userData.targetZ,
-        duration: 1.12,
-        ease: "power3.out"
+        duration: 1.18,
+        ease: "expo.out"
       }, startAt);
       masterTl.to(mesh.rotation, {
         x: 0,
         y: 0,
         z: 0,
-        duration: 1.15,
-        ease: "power3.out"
+        duration: 1.24,
+        ease: "expo.out"
       }, startAt);
     });
 
-    masterTl.to(fillRight.position, {
-      x: -5.5,
-      duration: 1.4,
-      ease: "sine.inOut"
-    }, 2.4);
+    // Studio Light Sweep across assembled "Mr. Ani" chrome bevels
+    masterTl.to(sweepLight.position, {
+      x: 6.5,
+      duration: 1.45,
+      ease: "power1.inOut"
+    }, 2.35);
 
-    // Phase 4 (3.90s - 5.25s): 3D transformation Mr. Ani -> PORTFOLIO
+    // Phase 4 (3.86s - 5.25s): Connected Center-Outward 3D Transformation "Mr. Ani" -> "PORTFOLIO"
+    const nameMid = (nameLetters.length - 1) / 2;
     nameLetters.forEach((mesh, idx) => {
-      const outAt = 3.9 + idx * 0.028;
+      const dist = Math.abs(idx - nameMid);
+      const outAt = 3.86 + dist * 0.045;
       masterTl.to(mesh.rotation, {
-        x: Math.PI * 0.58,
-        y: (idx % 2 === 0 ? 0.65 : -0.65),
-        duration: 0.68,
-        ease: "power2.in"
+        x: -Math.PI * 0.62,
+        y: (idx - nameMid) * 0.28,
+        duration: 0.62,
+        ease: "power3.in"
       }, outAt);
       masterTl.to(mesh.position, {
-        y: mesh.userData.targetY + 0.5,
-        z: -3.4,
-        duration: 0.68,
-        ease: "power2.in"
+        x: mesh.userData.targetX * 0.55,
+        z: -2.9,
+        duration: 0.62,
+        ease: "power3.in"
+      }, outAt);
+      masterTl.to(mesh.scale, {
+        x: 0.72,
+        y: 0.72,
+        z: 0.72,
+        duration: 0.62,
+        ease: "power3.in"
       }, outAt);
       masterTl.to(mesh.material, {
         opacity: 0,
-        duration: 0.52,
+        duration: 0.44,
         ease: "power2.in"
-      }, outAt + 0.14);
+      }, outAt + 0.16);
     });
 
+    // Brief studio rim flare on 3D transformation crest
+    masterTl.to(keySpot, {
+      intensity: 105,
+      duration: 0.35,
+      ease: "power2.out"
+    }, 4.05);
+    masterTl.to(keySpot, {
+      intensity: 78,
+      duration: 0.6,
+      ease: "power2.out"
+    }, 4.4);
+
+    // "PORTFOLIO" unfolds cleanly from the focal center outward
     titleLetters.forEach((mesh, idx) => {
-      const inAt = 4.18 + idx * 0.05;
+      const dist = Math.abs(idx - midIdx);
+      const inAt = 4.14 + dist * 0.055;
       masterTl.to(mesh.material, {
         opacity: 1,
-        duration: 0.45,
+        duration: 0.44,
         ease: "power2.out"
       }, inAt);
       masterTl.to(mesh.position, {
         x: mesh.userData.targetX,
         y: mesh.userData.targetY,
         z: mesh.userData.targetZ,
-        duration: 0.95,
-        ease: "power3.out"
+        duration: 1.02,
+        ease: "expo.out"
+      }, inAt);
+      masterTl.to(mesh.scale, {
+        x: 1,
+        y: 1,
+        z: 1,
+        duration: 1.02,
+        ease: "expo.out"
       }, inAt);
       masterTl.to(mesh.rotation, {
         x: 0,
         y: 0,
         z: 0,
-        duration: 0.98,
-        ease: "power3.out"
+        duration: 1.05,
+        ease: "expo.out"
       }, inAt);
     });
 
-    // Phase 5 (5.05s - 6.65s): Star particles, Subtitle & Smooth Hero Reveal
-    masterTl.to(starMat, {
-      opacity: 0.88,
-      duration: 0.9,
+    // Reverse studio light sweep across "PORTFOLIO"
+    masterTl.to(sweepLight.position, {
+      x: -6.0,
+      duration: 1.25,
+      ease: "power1.inOut"
+    }, 4.65);
+
+    // Phase 5 (5.00s - 6.75s): Starfield + Subtitle + Continuous Camera Push into Hero
+    masterTl.to(farMat, {
+      opacity: 0.85,
+      duration: 0.95,
       ease: "power2.out"
-    }, 5.02);
+    }, 5.0);
+    masterTl.to(nearMat, {
+      opacity: 0.55,
+      duration: 1.05,
+      ease: "power2.out"
+    }, 5.05);
 
     if (roleSubtitle) {
-      masterTl.to(roleSubtitle, {
-        opacity: 1,
-        y: 0,
-        duration: 0.68,
-        ease: "power3.out"
-      }, 5.15);
+      masterTl.fromTo(
+        roleSubtitle,
+        { opacity: 0, y: 18, letterSpacing: "0.44em" },
+        {
+          opacity: 1,
+          y: 0,
+          letterSpacing: isPortraitMobile ? "0.2em" : "0.34em",
+          duration: 0.75,
+          ease: "expo.out"
+        },
+        5.16
+      );
     }
 
     masterTl.to(camera.position, {
-      z: baseZ - 0.95,
-      duration: 0.95,
+      z: baseZ - 1.35,
+      y: 0.04,
+      duration: 1.05,
       ease: "power2.inOut"
-    }, 5.75);
+    }, 5.72);
   } catch (err) {
     cleanup();
     if (!isFinished) {
