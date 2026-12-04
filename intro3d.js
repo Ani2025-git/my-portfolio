@@ -3,9 +3,9 @@
    5-Phase Sequence (~6.7s):
    1. Black screen + central white circle
    2. Abstract 3D exclamation sculpture formation
-   3. Metallic chrome 3D letters assembling into ANIMESH MISHRA
+   3. Metallic chrome 3D letters assembling into Mr. Ani
    4. 3D transformation into PORTFOLIO
-   5. JAVA FULL-STACK DEVELOPER + glowing star particles -> Hero reveal
+   5. FULL STACK DEVELOPER + glowing star particles -> Hero reveal
    ========================================================================== */
 
 const FONT_URL = "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/fonts/helvetiker_bold.typeface.json";
@@ -118,6 +118,8 @@ function build3DTextRow(THREE, TextGeometry, font, text, size, depth, gapRatio =
   const rawChars = text.split("");
   const glyphs = [];
   let totalWidth = 0;
+  let globalMinY = Infinity;
+  let globalMaxY = -Infinity;
   const spaceAdvance = size * 0.42;
   const letterGap = size * gapRatio;
 
@@ -142,15 +144,21 @@ function build3DTextRow(THREE, TextGeometry, font, text, size, depth, gapRatio =
     geom.computeBoundingBox();
     const box = geom.boundingBox;
     const width = box.max.x - box.min.x;
-    geom.center();
+    const centerX = (box.min.x + box.max.x) / 2;
+    const centerZ = (box.min.z + box.max.z) / 2;
 
-    glyphs.push({ ch, geom, width });
+    if (box.min.y < globalMinY) globalMinY = box.min.y;
+    if (box.max.y > globalMaxY) globalMaxY = box.max.y;
+
+    glyphs.push({ ch, geom, width, centerX, centerZ });
     totalWidth += width + letterGap;
   });
 
   if (glyphs.length > 0 && glyphs[glyphs.length - 1].geom) {
     totalWidth -= letterGap;
   }
+
+  const rowMidY = Number.isFinite(globalMinY) ? (globalMinY + globalMaxY) / 2 : 0;
 
   let cursorX = -totalWidth / 2;
   glyphs.forEach((g) => {
@@ -159,12 +167,15 @@ function build3DTextRow(THREE, TextGeometry, font, text, size, depth, gapRatio =
       return;
     }
 
-    const centerX = cursorX + g.width / 2;
+    // Preserve shared typographic baseline while centering X and Z for crisp 3D rotation
+    g.geom.translate(-g.centerX, -rowMidY, -g.centerZ);
+
+    const posX = cursorX + g.width / 2;
     const mat = createChromeMaterial(THREE, { opacity: 0 });
     const mesh = new THREE.Mesh(g.geom, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.userData = { targetX: centerX, targetY: 0, targetZ: 0 };
+    mesh.userData = { targetX: posX, targetY: 0, targetZ: 0 };
 
     letters.push(mesh);
     cursorX += g.width + letterGap;
@@ -537,28 +548,19 @@ export async function initThreeCinematicIntro() {
     disposableGeometries.push(stemGeom, topCapGeom, bottomCapGeom, dotGeom, ringGeom);
     disposableMaterials.push(sculptMat);
 
-    // Phase 3: ANIMESH MISHRA Metallic 3D Letters
+    // Phase 3: "Mr. Ani" Metallic 3D Letters (Baseline-aligned single row on desktop & mobile)
     const nameGroup = new THREE.Group();
-    const nameLetters = [];
-    let nameSpan = 0;
-
-    if (isPortraitMobile) {
-      const row1 = build3DTextRow(THREE, TextGeometry, font, "ANIMESH", 0.68, 0.22, 0.14);
-      const row2 = build3DTextRow(THREE, TextGeometry, font, "MISHRA", 0.68, 0.22, 0.14);
-      row1.letters.forEach((m) => {
-        m.userData.targetY = 0.56;
-        nameLetters.push(m);
-      });
-      row2.letters.forEach((m) => {
-        m.userData.targetY = -0.56;
-        nameLetters.push(m);
-      });
-      nameSpan = Math.max(row1.totalWidth, row2.totalWidth);
-    } else {
-      const single = build3DTextRow(THREE, TextGeometry, font, "ANIMESH MISHRA", 0.72, 0.24, 0.13);
-      single.letters.forEach((m) => nameLetters.push(m));
-      nameSpan = single.totalWidth;
-    }
+    const nameRow = build3DTextRow(
+      THREE,
+      TextGeometry,
+      font,
+      "Mr. Ani",
+      isPortraitMobile ? 0.78 : 0.92,
+      isPortraitMobile ? 0.24 : 0.28,
+      0.13
+    );
+    const nameLetters = nameRow.letters;
+    const nameSpan = nameRow.totalWidth;
 
     nameLetters.forEach((mesh, idx) => {
       const angle = (idx / Math.max(nameLetters.length, 1)) * Math.PI * 2;
@@ -698,7 +700,7 @@ export async function initThreeCinematicIntro() {
       ease: "power2.in"
     }, 1.6);
 
-    // Phase 3 (1.72s - 3.75s): Metallic 3D letters rotate & assemble into ANIMESH MISHRA
+    // Phase 3 (1.72s - 3.75s): Metallic 3D letters rotate & assemble into Mr. Ani
     masterTl.to(camera.position, {
       z: baseZ,
       duration: 1.8,
@@ -706,7 +708,7 @@ export async function initThreeCinematicIntro() {
     }, 1.72);
 
     nameLetters.forEach((mesh, idx) => {
-      const startAt = 1.75 + idx * 0.065;
+      const startAt = 1.75 + idx * 0.09;
       masterTl.to(mesh.material, {
         opacity: 1,
         duration: 0.45,
@@ -734,7 +736,7 @@ export async function initThreeCinematicIntro() {
       ease: "sine.inOut"
     }, 2.4);
 
-    // Phase 4 (3.90s - 5.25s): 3D transformation ANIMESH MISHRA -> PORTFOLIO
+    // Phase 4 (3.90s - 5.25s): 3D transformation Mr. Ani -> PORTFOLIO
     nameLetters.forEach((mesh, idx) => {
       const outAt = 3.9 + idx * 0.028;
       masterTl.to(mesh.rotation, {
