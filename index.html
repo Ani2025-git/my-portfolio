@@ -33,18 +33,88 @@
 
   <!-- Master Stylesheet -->
   <link rel="stylesheet" href="style.css">
+  <noscript><style>.cinematic-intro{display:none!important;}</style></noscript>
+  <script>
+    (function () {
+      var hash = window.location.hash;
+      var nonHeroHashes = ["#portfolio", "#about", "#experience", "#certifications", "#services", "#skills", "#contact"];
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reducedMotion && nonHeroHashes.indexOf(hash) === -1) {
+        document.documentElement.classList.add("intro-pending");
+      } else {
+        document.documentElement.classList.add("intro-skipped");
+      }
+    })();
+  </script>
 </head>
 <body>
 
   <!-- ==========================================================================
-       MODERN LOADING MOTION: TOP PROGRESS BAR & MINIMAL SPINNER
+       CINEMATIC ENTRY ANIMATION (STAGES 1–4)
        ========================================================================== -->
-  <div class="top-loader-bar" id="topLoaderBar" aria-hidden="true"></div>
-  <div class="site-page-loader" id="sitePageLoader" aria-hidden="true">
-    <div class="loader-spinner-wrap">
-      <div class="loader-spinner-ring"></div>
-      <span class="loader-spinner-label">Loading</span>
+  <div class="cinematic-intro" id="cinematicIntro" role="status" aria-live="polite" aria-label="Portfolio introduction sequence">
+    <!-- Stage 1: Subtle Atmospheric & Architectural Backdrop -->
+    <div class="intro-bg-layer" aria-hidden="true">
+      <div class="intro-radial-aura"></div>
+      <div class="intro-dot-grid"></div>
+      <div class="intro-arch-lines">
+        <span class="intro-arch-line"><i class="intro-line-glint"></i></span>
+        <span class="intro-arch-line"><i class="intro-line-glint"></i></span>
+        <span class="intro-arch-line"><i class="intro-line-glint"></i></span>
+        <span class="intro-arch-line"><i class="intro-line-glint"></i></span>
+      </div>
     </div>
+
+    <!-- Center Stage: Identity Emblem + Masked Typography + Loading Sequence -->
+    <div class="intro-stage-center">
+      <!-- Stage 1: Minimal Developer Identity Emblem -->
+      <div class="intro-emblem" aria-hidden="true">
+        <svg class="intro-reticle-svg" viewBox="0 0 92 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="reticle-ring-outer" cx="46" cy="46" r="43" stroke="rgba(255,255,255,0.14)" stroke-width="1" />
+          <circle class="reticle-ring-arc" cx="46" cy="46" r="43" stroke="url(#introArcGrad)" stroke-width="1.5" stroke-linecap="round" />
+          <path class="reticle-bracket-left" d="M24 33 L15 46 L24 59" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path class="reticle-bracket-right" d="M68 33 L77 46 L68 59" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          <defs>
+            <linearGradient id="introArcGrad" x1="0" y1="0" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="55%" stop-color="#e11d48" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.2" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="intro-monogram">AM<span class="intro-monogram-dot">.</span></span>
+      </div>
+
+      <!-- Stage 2: Masked Name & Role Reveal -->
+      <div class="intro-identity-block">
+        <h2 class="intro-name-title" id="introNameTitle" aria-label="Animesh Mishra">
+          <span class="intro-name-fallback">ANIMESH MISHRA</span>
+        </h2>
+        <div class="intro-subtitle-mask">
+          <p class="intro-subtitle-text">FRONTEND DEVELOPER &amp; UI ENGINEER</p>
+        </div>
+      </div>
+
+      <!-- Stage 3: Precision Hairline Progress & Tabular Counter -->
+      <div class="intro-loader-hud">
+        <div class="intro-hud-meta">
+          <span class="intro-status-label" id="introStatusText">INITIALIZING EXPERIENCE</span>
+          <span class="intro-percent-counter" id="introPercentCounter">00%</span>
+        </div>
+        <div class="intro-progress-track">
+          <div class="intro-progress-fill" id="introProgressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Accessible Skip Trigger -->
+    <button type="button" class="intro-skip-btn" id="introSkipBtn" aria-label="Skip intro animation">
+      <span>SKIP</span>
+      <i class="fas fa-arrow-right" aria-hidden="true"></i>
+    </button>
+
+    <!-- Stage 4: Bottom Luminous Edge for Clip-Path Curtain Wipe -->
+    <div class="intro-curtain-edge" aria-hidden="true"></div>
   </div>
 
   <!-- Subtle Architectural Canvas Lines (Unfold Signature) -->

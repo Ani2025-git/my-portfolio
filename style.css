@@ -2644,90 +2644,503 @@ footer {
 }
 
 /* ==========================================================================
-   MODERN LOADING MOTION: TOP LASER PROGRESS BAR & MINIMAL SPINNER
+   CINEMATIC ENTRY ANIMATION (STAGES 1–4)
    ========================================================================== */
-.top-loader-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 2.5px;
-  width: 0%;
-  background: linear-gradient(90deg, #3b82f6 0%, #06b6d4 50%, #ffffff 100%);
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.8), 0 0 16px rgba(59, 130, 246, 0.5);
-  z-index: 9999999;
-  pointer-events: none;
-  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+html.intro-pending:not(.intro-done),
+html.intro-pending:not(.intro-done) body {
+  overflow: hidden !important;
 }
 
-.top-loader-bar.completed {
-  width: 100% !important;
-  opacity: 0;
+html.intro-skipped .cinematic-intro {
+  display: none !important;
 }
 
-.site-page-loader {
+.cinematic-intro {
   position: fixed;
   inset: 0;
-  background: #000000;
   z-index: 999999;
+  background: #000000;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s ease;
-  pointer-events: all;
+  overflow: hidden;
+  clip-path: inset(0 0 0 0);
+  -webkit-clip-path: inset(0 0 0 0);
+  transition: clip-path 0.85s cubic-bezier(0.77, 0, 0.175, 1),
+              -webkit-clip-path 0.85s cubic-bezier(0.77, 0, 0.175, 1);
+  will-change: clip-path;
 }
 
-.site-page-loader.loaded {
-  opacity: 0;
-  visibility: hidden;
+.cinematic-intro.is-exiting {
+  clip-path: inset(0 0 100% 0);
+  -webkit-clip-path: inset(0 0 100% 0);
   pointer-events: none;
 }
 
-.loader-spinner-wrap {
+.cinematic-intro.is-done {
+  display: none !important;
+}
+
+/* Stage 1: Atmospheric Background & Architectural Lines */
+.intro-bg-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.intro-radial-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(760px, 110vw);
+  height: min(760px, 110vw);
+  transform: translate(-50%, -50%) scale(0.92);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(225, 29, 72, 0.08) 0%,
+    rgba(255, 255, 255, 0.035) 32%,
+    rgba(0, 0, 0, 0) 68%
+  );
+  filter: blur(36px);
+  animation: introAuraPulse 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes introAuraPulse {
+  0% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+.intro-dot-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.75) 0%, transparent 65%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.75) 0%, transparent 65%);
+  opacity: 0.45;
+}
+
+.intro-arch-lines {
+  position: absolute;
+  inset: 0;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.intro-arch-line {
+  position: relative;
+  width: 1px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.045);
+  overflow: hidden;
+}
+
+.intro-line-glint {
+  position: absolute;
+  top: -120px;
+  left: 0;
+  width: 1px;
+  height: 120px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: introLineScan 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.intro-arch-line:nth-child(2) .intro-line-glint { animation-delay: 0.45s; }
+.intro-arch-line:nth-child(3) .intro-line-glint { animation-delay: 0.9s; }
+.intro-arch-line:nth-child(4) .intro-line-glint { animation-delay: 1.35s; }
+
+@keyframes introLineScan {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 0.8; }
+  80% { opacity: 0.8; }
+  100% { transform: translateY(115vh); opacity: 0; }
+}
+
+/* Center Choreography Container */
+.intro-stage-center {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 780px;
+  padding: 0 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  text-align: center;
+  transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.loader-spinner-ring {
-  width: 36px;
-  height: 36px;
-  border: 2px solid rgba(255, 255, 255, 0.08);
-  border-top-color: #06b6d4;
-  border-right-color: #3b82f6;
-  border-radius: 50%;
-  animation: modernLoaderSpin 0.75s linear infinite;
-  box-shadow: 0 0 16px rgba(6, 182, 212, 0.25);
+.cinematic-intro.is-exiting .intro-stage-center {
+  opacity: 0;
+  transform: translateY(-28px) scale(0.97);
 }
 
-.loader-spinner-label {
-  font-family: var(--font-heading);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  color: var(--text-muted);
+/* Stage 1: Developer Identity Emblem */
+.intro-emblem {
+  position: relative;
+  width: 86px;
+  height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 28px;
+  animation: introEmblemIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes modernLoaderSpin {
+@keyframes introEmblemIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.intro-reticle-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.reticle-ring-arc {
+  stroke-dasharray: 270;
+  stroke-dashoffset: 270;
+  transform-origin: center;
+  animation: introArcDraw 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards,
+             introArcRotate 10s linear infinite;
+}
+
+@keyframes introArcDraw {
+  to { stroke-dashoffset: 68; }
+}
+
+@keyframes introArcRotate {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
+}
+
+.reticle-bracket-left,
+.reticle-bracket-right {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: introBracketDraw 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+@keyframes introBracketDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+.intro-monogram {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  opacity: 0;
+  animation: introMonogramFade 0.5s ease 0.2s forwards;
+}
+
+.intro-monogram-dot {
+  color: var(--accent-dot);
+  font-size: 24px;
+  line-height: 0;
+}
+
+@keyframes introMonogramFade {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Stage 2: Masked Name & Role Reveal */
+.intro-identity-block {
+  margin-bottom: 36px;
+}
+
+.intro-name-title {
+  font-family: var(--font-heading);
+  font-size: clamp(26px, 5.2vw, 54px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.15;
+  color: #ffffff;
+  margin: 0 0 12px 0;
+  text-transform: uppercase;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.28em;
+}
+
+.intro-word {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.intro-name-fallback {
+  opacity: 0;
+}
+
+.intro-char-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.06em;
+}
+
+.intro-char {
+  display: inline-block;
+  transform: translateY(115%);
+  opacity: 0;
+  animation: introCharReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) var(--char-delay, 0ms) forwards;
+}
+
+@keyframes introCharReveal {
+  0% {
+    transform: translateY(115%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.intro-subtitle-mask {
+  overflow: hidden;
+}
+
+.intro-subtitle-text {
+  font-family: var(--font-body);
+  font-size: clamp(10.5px, 1.35vw, 13px);
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin: 0;
+  transform: translateY(115%);
+  opacity: 0;
+  animation: introSubtitleReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.42s forwards;
+}
+
+@keyframes introSubtitleReveal {
+  0% {
+    transform: translateY(115%);
+    opacity: 0;
+    letter-spacing: 0.42em;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+    letter-spacing: 0.28em;
+  }
+}
+
+/* Stage 3: Precision Hairline Progress & Counter */
+.intro-loader-hud {
+  width: 100%;
+  max-width: 320px;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: introHudFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards;
+}
+
+@keyframes introHudFade {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.intro-hud-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-family: monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.intro-status-label {
+  color: var(--text-muted);
+  transition: color 0.25s ease;
+}
+
+.intro-percent-counter {
+  color: #ffffff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.intro-progress-track {
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+
+.intro-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0%, #ffffff 78%, #e11d48 100%);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  will-change: width;
+}
+
+/* Skip Button */
+.intro-skip-btn {
+  position: absolute;
+  bottom: 28px;
+  right: 28px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-secondary);
+  font-family: monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  opacity: 0;
+  animation: introHudFade 0.5s ease 0.55s forwards;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+.intro-skip-btn:hover,
+.intro-skip-btn:focus-visible {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.cinematic-intro.is-exiting .intro-skip-btn {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Bottom Horizon Glow Edge During Curtain Wipe */
+.intro-curtain-edge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 5%, rgba(255, 255, 255, 0.35) 50%, transparent 95%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.cinematic-intro.is-exiting .intro-curtain-edge {
+  opacity: 1;
+}
+
+/* Mobile Tuning for Intro */
+@media (max-width: 600px) {
+  .intro-emblem {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 22px;
+  }
+  .intro-monogram {
+    font-size: 17px;
+  }
+  .intro-name-title {
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+  .intro-subtitle-text {
+    letter-spacing: 0.18em;
+  }
+  @keyframes introSubtitleReveal {
+    0% {
+      transform: translateY(115%);
+      opacity: 0;
+      letter-spacing: 0.26em;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+      letter-spacing: 0.18em;
+    }
+  }
+  .intro-loader-hud {
+    max-width: 270px;
+  }
+  .intro-skip-btn {
+    bottom: 20px;
+    right: 20px;
+  }
 }
 
 /* ==========================================================================
    PORTFOLIO ANIMATION SUITE — HERO CHOREOGRAPHY, SCROLL REVEALS & MICRO-MOTION
    ========================================================================== */
 
+/* Hold hero reveal cleanly behind Stage 1–3, then trigger continuously on Stage 4 */
+html.intro-pending:not(.intro-revealing) .hero-portrait-img {
+  opacity: 0;
+  transform: scale(1.07);
+  animation: none;
+}
+
+html.intro-pending:not(.intro-revealing) .hero-status-pill,
+html.intro-pending:not(.intro-revealing) .hero-unfold-big-title,
+html.intro-pending:not(.intro-revealing) .hero-unfold-subheading,
+html.intro-pending:not(.intro-revealing) .unfold-scroll-indicator {
+  opacity: 0;
+  animation: none;
+}
+
+html.intro-pending:not(.intro-revealing) .unfold-header {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+html.intro-pending.intro-revealing .unfold-header,
+html.intro-done .unfold-header {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s,
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s,
+              background 0.3s ease, height 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
 /* 1. Hero Entrance Choreography */
 .hero-portrait-img {
-  animation: heroPortraitSettle 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform;
+  animation: heroPortraitSettle 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+  will-change: transform, opacity;
 }
 
 @keyframes heroPortraitSettle {
   0% {
-    transform: scale(1.06);
-    opacity: 0.82;
+    transform: scale(1.07);
+    opacity: 0.45;
   }
   100% {
     transform: scale(1);
@@ -2736,15 +3149,19 @@ footer {
 }
 
 .hero-unfold-big-title {
-  animation: heroTitleReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation: heroTitleReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
 }
 
 .hero-unfold-subheading {
-  animation: heroSubReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+  animation: heroSubReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.38s both;
 }
 
 .unfold-scroll-indicator {
-  animation: heroScrollReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+  animation: heroScrollReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.54s both;
+}
+
+html.intro-pending.intro-revealing .hero-status-pill {
+  animation: heroPillFade 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
 }
 
 @keyframes heroTitleReveal {
@@ -2930,13 +3347,13 @@ footer {
 
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
-  .site-page-loader,
-  .top-loader-bar {
+  .cinematic-intro {
     display: none !important;
   }
   .hero-portrait-img,
   .hero-unfold-big-title,
   .hero-unfold-subheading,
+  .hero-status-pill,
   .unfold-scroll-indicator,
   .card-filter-enter,
   .skill-bar-fill::after {

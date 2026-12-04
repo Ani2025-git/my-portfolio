@@ -1360,37 +1360,185 @@ function switchDualDoc(docNum) {
 window.openCertificateModal = openCertificateModal;
 window.switchDualDoc = switchDualDoc;
 
-// Modern Page Load Motion (Top Progress Laser & Clean Spinner)
-function initPageLoadMotion() {
-  const topBar = document.getElementById("topLoaderBar");
-  const pageLoader = document.getElementById("sitePageLoader");
+// Premium 4-Stage Cinematic Entry Animation Controller
+function initCinematicEntry() {
+  const root = document.documentElement;
+  const intro = document.getElementById("cinematicIntro");
+  if (!intro) {
+    root.classList.remove("intro-pending");
+    root.classList.add("intro-done");
+    return;
+  }
 
-  if (topBar) {
-    topBar.style.width = "45%";
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reducedMotion || root.classList.contains("intro-skipped")) {
+    intro.classList.add("is-done");
+    intro.setAttribute("aria-hidden", "true");
+    root.classList.remove("intro-pending");
+    root.classList.add("intro-done");
+    return;
+  }
+
+  // Stage 2: Build masked character-by-character reveal for "ANIMESH MISHRA"
+  const nameTitle = document.getElementById("introNameTitle");
+  if (nameTitle) {
+    const words = ["ANIMESH", "MISHRA"];
+    let charIndex = 0;
+    nameTitle.innerHTML = words.map(word => {
+      const charsHtml = word.split("").map(ch => {
+        const delay = 140 + charIndex * 28;
+        charIndex++;
+        return `<span class="intro-char-mask"><span class="intro-char" style="--char-delay: ${delay}ms;">${ch}</span></span>`;
+      }).join("");
+      return `<span class="intro-word">${charsHtml}</span>`;
+    }).join("");
+  }
+
+  const percentEl = document.getElementById("introPercentCounter");
+  const fillEl = document.getElementById("introProgressFill");
+  const statusEl = document.getElementById("introStatusText");
+  const skipBtn = document.getElementById("introSkipBtn");
+
+  // Track real page & asset readiness (avoid fake multi-second stalls)
+  let readinessTarget = 38; // DOM is ready here
+  let isWindowLoaded = document.readyState === "complete";
+  let isExited = false;
+  let rafId = null;
+
+  const startTime = performance.now();
+  const minChoreographyMs = 1150; // Allows Stage 2 character reveal to finish cleanly
+  const maxSafetyMs = 2500;       // Never stall if a slow third-party asset lags
+
+  function updateReadiness(val) {
+    if (val > readinessTarget) readinessTarget = val;
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => updateReadiness(65)).catch(() => updateReadiness(65));
+  } else {
+    updateReadiness(65);
+  }
+
+  const heroImg = document.querySelector(".hero-portrait-img");
+  if (heroImg) {
+    if (heroImg.complete) {
+      updateReadiness(88);
+    } else {
+      heroImg.addEventListener("load", () => updateReadiness(88), { once: true });
+      heroImg.addEventListener("error", () => updateReadiness(88), { once: true });
+      setTimeout(() => updateReadiness(88), 1100);
+    }
+  } else {
+    updateReadiness(88);
+  }
+
+  if (isWindowLoaded) {
+    updateReadiness(100);
+  } else {
+    window.addEventListener("load", () => {
+      isWindowLoaded = true;
+      updateReadiness(100);
+    }, { once: true });
+  }
+
+  // Fallback cap so slow external fonts/images cannot block entry
+  const safetyTimer = setTimeout(() => {
+    isWindowLoaded = true;
+    updateReadiness(100);
+  }, maxSafetyMs);
+
+  let currentPercent = 0;
+
+  function updateStatusText(pct) {
+    if (!statusEl) return;
+    if (pct >= 100) {
+      statusEl.textContent = "EXPERIENCE READY";
+      statusEl.style.color = "#ffffff";
+    } else if (pct >= 88) {
+      statusEl.textContent = "CALIBRATING MOTION";
+    } else if (pct >= 48) {
+      statusEl.textContent = "LOADING INTERFACE";
+    } else {
+      statusEl.textContent = "INITIALIZING EXPERIENCE";
+    }
+  }
+
+  function triggerStage4Exit(immediate = false) {
+    if (isExited) return;
+    isExited = true;
+    clearTimeout(safetyTimer);
+    if (rafId) cancelAnimationFrame(rafId);
+
+    if (percentEl) percentEl.textContent = "100%";
+    if (fillEl) fillEl.style.width = "100%";
+    updateStatusText(100);
+
+    const beatDelay = immediate ? 0 : 120;
     setTimeout(() => {
-      if (topBar) topBar.style.width = "82%";
-    }, 120);
+      // Begin continuous handoff to Hero while lifting clip-path curtain
+      root.classList.add("intro-revealing");
+      intro.classList.add("is-exiting");
+
+      // Restore scrolling and clean up intro node right as curtain clears
+      setTimeout(() => {
+        root.classList.add("intro-done");
+        root.classList.remove("intro-pending");
+        intro.classList.add("is-done");
+        intro.setAttribute("aria-hidden", "true");
+      }, 860);
+    }, beatDelay);
   }
 
-  function dismissLoader() {
-    if (topBar) {
-      topBar.style.width = "100%";
-      setTimeout(() => {
-        topBar.classList.add("completed");
-      }, 180);
+  function tickProgress(now) {
+    if (isExited) return;
+
+    const elapsed = now - startTime;
+    const minGateProgress = Math.min((elapsed / minChoreographyMs) * 100, 100);
+
+    // Effective ceiling respects real readiness, smoothly paced up to minGateProgress
+    const target = isWindowLoaded && elapsed >= minChoreographyMs
+      ? 100
+      : Math.min(readinessTarget, Math.max(minGateProgress, 12));
+
+    currentPercent += (target - currentPercent) * 0.14;
+    if (target === 100 && currentPercent > 99.2) {
+      currentPercent = 100;
     }
-    if (pageLoader && !pageLoader.classList.contains("loaded")) {
-      pageLoader.classList.add("loaded");
-      setTimeout(() => {
-        pageLoader.style.display = "none";
-      }, 380);
+
+    const displayPct = Math.min(100, Math.round(currentPercent));
+    if (percentEl) percentEl.textContent = `${String(displayPct).padStart(2, "0")}%`;
+    if (fillEl) fillEl.style.width = `${currentPercent.toFixed(2)}%`;
+    updateStatusText(displayPct);
+
+    if (displayPct >= 100 && elapsed >= minChoreographyMs) {
+      triggerStage4Exit(false);
+      return;
     }
+
+    rafId = requestAnimationFrame(tickProgress);
   }
 
-  window.addEventListener("load", dismissLoader);
+  rafId = requestAnimationFrame(tickProgress);
 
-  // Safety maximum fallback: 750ms so page is always instant and smooth
-  setTimeout(dismissLoader, 750);
+  // Accessible Skip via Button or Escape key
+  if (skipBtn) {
+    skipBtn.addEventListener("click", () => triggerStage4Exit(true));
+  }
+
+  function handleIntroEscape(e) {
+    if (e.key === "Escape" && !isExited) {
+      triggerStage4Exit(true);
+      window.removeEventListener("keydown", handleIntroEscape);
+    }
+  }
+  window.addEventListener("keydown", handleIntroEscape);
+
+  // Prevent intro trap when browser restores page from bfcache
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted && !isExited) {
+      triggerStage4Exit(true);
+    }
+  });
 }
 
 // Scroll-Triggered Reveal Animations (Individual Elements Only — Never Hiding Whole Sections)
@@ -1567,9 +1715,9 @@ function initHeroParallax() {
   }, { passive: true });
 }
 
-// Global Listener for Certificates Initialization, Load Motion & Portfolio Animations
+// Global Listener for Certificates Initialization, Cinematic Entry & Portfolio Animations
 document.addEventListener("DOMContentLoaded", () => {
-  initPageLoadMotion();
+  initCinematicEntry();
   initCertificates();
   initScrollAnimations();
   initStatCounters();
