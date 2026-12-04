@@ -2714,15 +2714,56 @@ footer {
   100% { transform: rotate(360deg); }
 }
 
-/* Page entrance smooth glide */
-.hero-content {
-  animation: heroEntranceMotion 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* ==========================================================================
+   PORTFOLIO ANIMATION SUITE — HERO CHOREOGRAPHY, SCROLL REVEALS & MICRO-MOTION
+   ========================================================================== */
+
+/* 1. Hero Entrance Choreography */
+.hero-portrait-img {
+  animation: heroPortraitSettle 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
 }
 
-@keyframes heroEntranceMotion {
+@keyframes heroPortraitSettle {
+  0% {
+    transform: scale(1.06);
+    opacity: 0.82;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.hero-unfold-big-title {
+  animation: heroTitleReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.hero-unfold-subheading {
+  animation: heroSubReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.unfold-scroll-indicator {
+  animation: heroScrollReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+
+@keyframes heroTitleReveal {
   0% {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(22px);
+    letter-spacing: 0.02em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -0.02em;
+  }
+}
+
+@keyframes heroSubReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
   }
   100% {
     opacity: 1;
@@ -2730,14 +2771,181 @@ footer {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .site-page-loader {
-    display: none !important;
+@keyframes heroScrollReveal {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px);
   }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* 2. Scroll-Triggered Element Reveal (Only on inner cards/headers, never whole sections) */
+.js-motion-ready .anim-reveal:not(.anim-settled) {
+  transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1) var(--anim-delay, 0ms),
+              transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) var(--anim-delay, 0ms);
+}
+
+.js-motion-ready .anim-reveal:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+/* Divider line draw animation when header reveals */
+.js-motion-ready .section-header-wrap .section-divider-line {
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+}
+
+.js-motion-ready .section-header-wrap.is-visible .section-divider-line {
+  transform: scaleX(1);
+}
+
+/* 3. Smooth Filter Card Entrance */
+.card-filter-enter {
+  animation: cardFilterPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes cardFilterPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 4. Interactive Hover & Micro-Animations */
+.btn-unfold-pill-white,
+.btn-send-message {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-unfold-pill-white::after,
+.btn-send-message::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-unfold-pill-white:hover::after,
+.btn-send-message:hover::after {
+  left: 145%;
+}
+
+.btn-unfold-pill-white:active,
+.btn-unfold-pill-trans:active,
+.btn-send-message:active,
+.btn-cert-primary:active {
+  transform: scale(0.98);
+}
+
+/* Service Icon Micro-Lift */
+.service-icon-box {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+              background 0.32s ease,
+              border-color 0.32s ease,
+              box-shadow 0.32s ease;
+}
+
+.service-card:hover .service-icon-box {
+  transform: translateY(-3px) scale(1.06);
+  border-color: var(--border-hover);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Contact Icon Micro-Interaction */
+.contact-icon-bubble {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.3s ease,
+              background 0.3s ease;
+}
+
+.contact-card-box:hover .contact-icon-bubble {
+  transform: scale(1.08) rotate(-6deg);
+  border-color: var(--border-hover);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* About Photo & Dotted Accent Subtle Motion */
+.about-photo-box img {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-photo-wrap:hover .about-photo-box img {
+  transform: scale(1.03);
+}
+
+.about-dotted-accent {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-photo-wrap:hover .about-dotted-accent {
+  transform: translate(5px, -5px);
+}
+
+/* Skill Progress Bar Shimmer */
+.skill-bar-fill {
+  position: relative;
+  overflow: hidden;
+}
+
+.skill-bar-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: skillBarShimmer 2.8s ease-in-out infinite;
+}
+
+@keyframes skillBarShimmer {
+  0% { transform: translateX(-100%); }
+  45%, 100% { transform: translateX(150%); }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .site-page-loader,
   .top-loader-bar {
     display: none !important;
   }
-  .hero-content {
+  .hero-portrait-img,
+  .hero-unfold-big-title,
+  .hero-unfold-subheading,
+  .unfold-scroll-indicator,
+  .card-filter-enter,
+  .skill-bar-fill::after {
     animation: none !important;
+  }
+  .js-motion-ready .anim-reveal,
+  .js-motion-ready .section-header-wrap .section-divider-line {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

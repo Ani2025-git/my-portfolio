@@ -135,12 +135,17 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.classList.add("active");
       const filter = btn.getAttribute("data-filter");
 
-      projectCards.forEach(card => {
+      projectCards.forEach((card, idx) => {
         const cat = card.getAttribute("data-category");
         if (filter === "all" || cat === filter) {
           card.style.display = "flex";
+          card.classList.remove("card-filter-enter");
+          void card.offsetWidth; // restart CSS animation cleanly
+          card.style.animationDelay = `${Math.min(idx, 5) * 45}ms`;
+          card.classList.add("card-filter-enter", "is-visible");
         } else {
           card.style.display = "none";
+          card.classList.remove("card-filter-enter");
         }
       });
     });
@@ -1117,7 +1122,7 @@ function renderCertificates(activeFilter = "all") {
     }
 
     return `
-      <div class="cert-card">
+      <div class="cert-card card-filter-enter" style="animation-delay: ${Math.min(index, 5) * 45}ms;">
         ${thumbHtml}
         <div class="cert-card-body">
           <div class="cert-card-meta-top">
@@ -1388,8 +1393,185 @@ function initPageLoadMotion() {
   setTimeout(dismissLoader, 750);
 }
 
-// Global Listener for Certificates Initialization and Modern Load Motion
+// Scroll-Triggered Reveal Animations (Individual Elements Only — Never Hiding Whole Sections)
+function initScrollAnimations() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const revealSelectors = [
+    ".section-header-wrap",
+    ".project-card-elem",
+    ".about-photo-wrap",
+    ".about-bio-col",
+    ".timeline-item",
+    ".recommendation-showcase-box",
+    ".service-card",
+    ".skill-meter-item",
+    ".contact-card-box",
+    ".contact-form-card"
+  ];
+
+  const targets = Array.from(document.querySelectorAll(revealSelectors.join(", ")));
+  if (targets.length === 0) return;
+
+  // Assign subtle stagger within sibling grids/lists
+  const parentCounter = new WeakMap();
+  function markVisible(el) {
+    el.classList.add("is-visible");
+    const delayMs = parseInt(el.style.getPropertyValue("--anim-delay"), 10) || 0;
+    setTimeout(() => {
+      el.classList.add("anim-settled");
+    }, 620 + delayMs);
+  }
+
+  targets.forEach(el => {
+    el.classList.add("anim-reveal");
+    const parent = el.parentElement;
+    if (parent) {
+      const count = parentCounter.get(parent) || 0;
+      parentCounter.set(parent, count + 1);
+      el.style.setProperty("--anim-delay", `${Math.min(count, 4) * 65}ms`);
+    }
+
+    // Immediately reveal anything already in or above current viewport
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.95) {
+      el.classList.add("is-visible", "anim-settled");
+    }
+  });
+
+  document.documentElement.classList.add("js-motion-ready");
+
+  if (!("IntersectionObserver" in window)) {
+    targets.forEach(el => el.classList.add("is-visible", "anim-settled"));
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        markVisible(entry.target);
+        obs.unobserve(entry.target);
+      }
+    });
+  }, {
+    threshold: 0.03,
+    rootMargin: "0px 0px 40px 0px"
+  });
+
+  targets.forEach(el => {
+    if (!el.classList.contains("is-visible")) {
+      observer.observe(el);
+    }
+  });
+
+  // Safety: Immediately reveal target section elements on anchor navigation
+  function revealSectionByHash(hash) {
+    if (!hash || !hash.startsWith("#")) return;
+    const sec = document.querySelector(hash);
+    if (!sec) return;
+    sec.querySelectorAll(".anim-reveal").forEach(el => {
+      el.classList.add("is-visible", "anim-settled");
+      observer.unobserve(el);
+    });
+  }
+
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener("click", () => {
+      revealSectionByHash(link.getAttribute("href"));
+    });
+  });
+
+  window.addEventListener("hashchange", () => {
+    revealSectionByHash(window.location.hash);
+  });
+}
+
+// Smooth Count-Up Animation for About Section Statistics
+function initStatCounters() {
+  const statsRow = document.querySelector(".about-stats-row");
+  if (!statsRow) return;
+
+  const statNumbers = Array.from(statsRow.querySelectorAll(".stat-number"));
+  if (statNumbers.length === 0) return;
+
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReduced || !("IntersectionObserver" in window)) return;
+
+  let animated = false;
+
+  function runCountUp() {
+    if (animated) return;
+    animated = true;
+
+    statNumbers.forEach(el => {
+      const raw = el.textContent.trim();
+      const match = raw.match(/^(\d+)(.*)$/);
+      if (!match) return;
+
+      const target = parseInt(match[1], 10);
+      const suffix = match[2] || "";
+      const duration = 850;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        // Ease out cubic
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(target * eased);
+        el.textContent = `${current}${suffix}`;
+        if (progress < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          el.textContent = raw;
+        }
+      }
+
+      requestAnimationFrame(tick);
+    });
+  }
+
+  const statObserver = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        runCountUp();
+        obs.disconnect();
+      }
+    });
+  }, { threshold: 0.25 });
+
+  statObserver.observe(statsRow);
+}
+
+// Subtle GPU Parallax on Hero Portrait Background While Hero Is In View
+function initHeroParallax() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const heroBg = document.querySelector(".hero-bg-media");
+  const heroSection = document.getElementById("hero");
+  if (!heroBg || !heroSection) return;
+
+  let ticking = false;
+
+  window.addEventListener("scroll", () => {
+    if (!ticking) {
+      requestAnimationFrame(() => {
+        const scrollY = window.scrollY;
+        const heroHeight = heroSection.offsetHeight;
+        if (scrollY <= heroHeight) {
+          const shift = Math.round(scrollY * 0.14);
+          heroBg.style.transform = `translate3d(0, ${shift}px, 0)`;
+        }
+        ticking = false;
+      });
+      ticking = true;
+    }
+  }, { passive: true });
+}
+
+// Global Listener for Certificates Initialization, Load Motion & Portfolio Animations
 document.addEventListener("DOMContentLoaded", () => {
   initPageLoadMotion();
   initCertificates();
+  initScrollAnimations();
+  initStatCounters();
+  initHeroParallax();
 });
