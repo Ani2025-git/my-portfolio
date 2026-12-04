@@ -2866,88 +2866,91 @@ html.intro-skipped .cinematic-intro {
   to { opacity: 1; transform: scale(1); }
 }
 
-/* Stage 2: Masked Name & Role Reveal */
+/* Stage 2: Masked Character-by-Character Name & Role Reveal */
 .intro-identity-block {
   margin-bottom: 36px;
 }
 
 .intro-name-title {
   font-family: var(--font-heading);
-  font-size: clamp(26px, 5.2vw, 54px);
+  font-size: clamp(24px, 5vw, 54px);
   font-weight: 800;
-  letter-spacing: 0.14em;
-  line-height: 1.15;
+  letter-spacing: 0;
+  line-height: 1.2;
   color: #ffffff;
-  margin: 0 0 12px 0;
+  margin: 0 0 14px 0;
   text-transform: uppercase;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.28em;
+  column-gap: 0.44em;
+  row-gap: 0.14em;
 }
 
 .intro-word {
   display: inline-flex;
+  align-items: baseline;
   white-space: nowrap;
-}
-
-.intro-name-fallback {
-  opacity: 0;
 }
 
 .intro-char-mask {
   display: inline-block;
   overflow: hidden;
   vertical-align: bottom;
-  padding-bottom: 0.06em;
+  line-height: 1.18;
+  padding: 0.04em 0.02em;
+  margin-right: 0.11em;
+}
+
+.intro-char-mask:last-child {
+  margin-right: 0;
 }
 
 .intro-char {
   display: inline-block;
-  transform: translateY(115%);
+  transform: translateY(110%);
   opacity: 0;
-  animation: introCharReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) var(--char-delay, 0ms) forwards;
+  filter: blur(6px);
+  will-change: transform, opacity, filter;
+  transition: transform 0.62s cubic-bezier(0.215, 0.61, 0.355, 1),
+              opacity 0.56s cubic-bezier(0.215, 0.61, 0.355, 1),
+              filter 0.58s cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
-@keyframes introCharReveal {
-  0% {
-    transform: translateY(115%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
+.intro-char.is-revealed {
+  transform: translateY(0);
+  opacity: 1;
+  filter: blur(0);
 }
 
 .intro-subtitle-mask {
   overflow: hidden;
+  padding: 0.1em 0;
 }
 
 .intro-subtitle-text {
   font-family: var(--font-body);
   font-size: clamp(10.5px, 1.35vw, 13px);
   font-weight: 500;
-  letter-spacing: 0.32em;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
   color: var(--text-secondary);
   margin: 0;
-  transform: translateY(115%);
+  transform: translateY(20px);
   opacity: 0;
-  animation: introSubtitleReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.42s forwards;
+  filter: blur(3px);
+  will-change: transform, opacity, filter, letter-spacing;
+  transition: transform 0.6s cubic-bezier(0.215, 0.61, 0.355, 1),
+              opacity 0.55s cubic-bezier(0.215, 0.61, 0.355, 1),
+              filter 0.55s cubic-bezier(0.215, 0.61, 0.355, 1),
+              letter-spacing 0.65s cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
-@keyframes introSubtitleReveal {
-  0% {
-    transform: translateY(115%);
-    opacity: 0;
-    letter-spacing: 0.42em;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-    letter-spacing: 0.28em;
-  }
+.intro-subtitle-text.is-revealed {
+  transform: translateY(0);
+  opacity: 1;
+  filter: blur(0);
+  letter-spacing: 0.28em;
 }
 
 /* Stage 3: Precision Hairline Progress & Counter */
@@ -3071,23 +3074,17 @@ html.intro-skipped .cinematic-intro {
     font-size: 17px;
   }
   .intro-name-title {
-    letter-spacing: 0.1em;
+    column-gap: 0.36em;
     margin-bottom: 10px;
   }
-  .intro-subtitle-text {
-    letter-spacing: 0.18em;
+  .intro-char-mask {
+    margin-right: 0.08em;
   }
-  @keyframes introSubtitleReveal {
-    0% {
-      transform: translateY(115%);
-      opacity: 0;
-      letter-spacing: 0.26em;
-    }
-    100% {
-      transform: translateY(0);
-      opacity: 1;
-      letter-spacing: 0.18em;
-    }
+  .intro-subtitle-text {
+    letter-spacing: 0.22em;
+  }
+  .intro-subtitle-text.is-revealed {
+    letter-spacing: 0.16em;
   }
   .intro-loader-hud {
     max-width: 270px;

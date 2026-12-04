@@ -1379,19 +1379,72 @@ function initCinematicEntry() {
     return;
   }
 
-  // Stage 2: Build masked character-by-character reveal for "ANIMESH MISHRA"
+  // Stage 2: Split "ANIMESH MISHRA" into individual masked character spans
   const nameTitle = document.getElementById("introNameTitle");
+  const subtitleEl = document.getElementById("introSubtitleText");
+  const charSpans = [];
+  const revealTimers = [];
+
+  const CHAR_START_DELAY = 140;
+  const CHAR_STAGGER_MS = 85; // True sequential 85ms stagger per letter
+  let lastCharDelay = CHAR_START_DELAY;
+
   if (nameTitle) {
     const words = ["ANIMESH", "MISHRA"];
-    let charIndex = 0;
-    nameTitle.innerHTML = words.map(word => {
-      const charsHtml = word.split("").map(ch => {
-        const delay = 140 + charIndex * 28;
-        charIndex++;
-        return `<span class="intro-char-mask"><span class="intro-char" style="--char-delay: ${delay}ms;">${ch}</span></span>`;
-      }).join("");
-      return `<span class="intro-word">${charsHtml}</span>`;
-    }).join("");
+    let step = 0;
+
+    nameTitle.innerHTML = "";
+    words.forEach((word, wordIdx) => {
+      const wordSpan = document.createElement("span");
+      wordSpan.className = "intro-word";
+
+      word.split("").forEach((ch) => {
+        const mask = document.createElement("span");
+        mask.className = "intro-char-mask";
+
+        const charEl = document.createElement("span");
+        charEl.className = "intro-char";
+        charEl.textContent = ch;
+
+        const delay = CHAR_START_DELAY + step * CHAR_STAGGER_MS;
+        lastCharDelay = delay;
+        step++;
+
+        mask.appendChild(charEl);
+        wordSpan.appendChild(mask);
+        charSpans.push({ el: charEl, delay });
+      });
+
+      nameTitle.appendChild(wordSpan);
+
+      // Natural pause beat between "ANIMESH" and "MISHRA"
+      if (wordIdx === 0) {
+        step += 1;
+      }
+    });
+
+    // Force initial layout paint (translateY(110%), opacity: 0, blur(6px)) before starting sequential rise
+    void nameTitle.offsetHeight;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        charSpans.forEach(({ el, delay }) => {
+          const t = setTimeout(() => {
+            el.classList.add("is-revealed");
+          }, delay);
+          revealTimers.push(t);
+        });
+
+        // Reveal subtitle separately ONLY after the final letter ('A') finishes rising
+        if (subtitleEl) {
+          const subtitleDelay = lastCharDelay + 540;
+          const st = setTimeout(() => {
+            subtitleEl.classList.add("is-revealed");
+          }, subtitleDelay);
+          revealTimers.push(st);
+        }
+      });
+    });
   }
 
   const percentEl = document.getElementById("introPercentCounter");
@@ -1399,15 +1452,15 @@ function initCinematicEntry() {
   const statusEl = document.getElementById("introStatusText");
   const skipBtn = document.getElementById("introSkipBtn");
 
-  // Track real page & asset readiness (avoid fake multi-second stalls)
-  let readinessTarget = 38; // DOM is ready here
+  // Track real page & asset readiness while respecting full sequential letter reveal
+  let readinessTarget = 38;
   let isWindowLoaded = document.readyState === "complete";
   let isExited = false;
   let rafId = null;
 
   const startTime = performance.now();
-  const minChoreographyMs = 1150; // Allows Stage 2 character reveal to finish cleanly
-  const maxSafetyMs = 2500;       // Never stall if a slow third-party asset lags
+  const minChoreographyMs = lastCharDelay + 1150; // Complete name + subtitle cleanly visible before exit
+  const maxSafetyMs = 3400;
 
   function updateReadiness(val) {
     if (val > readinessTarget) readinessTarget = val;
@@ -1426,7 +1479,7 @@ function initCinematicEntry() {
     } else {
       heroImg.addEventListener("load", () => updateReadiness(88), { once: true });
       heroImg.addEventListener("error", () => updateReadiness(88), { once: true });
-      setTimeout(() => updateReadiness(88), 1100);
+      setTimeout(() => updateReadiness(88), 1400);
     }
   } else {
     updateReadiness(88);
@@ -1441,7 +1494,6 @@ function initCinematicEntry() {
     }, { once: true });
   }
 
-  // Fallback cap so slow external fonts/images cannot block entry
   const safetyTimer = setTimeout(() => {
     isWindowLoaded = true;
     updateReadiness(100);
@@ -1463,17 +1515,31 @@ function initCinematicEntry() {
     }
   }
 
+  function handleIntroEscape(e) {
+    if (e.key === "Escape" && !isExited) {
+      triggerStage4Exit(true);
+    }
+  }
+  window.addEventListener("keydown", handleIntroEscape);
+
   function triggerStage4Exit(immediate = false) {
     if (isExited) return;
     isExited = true;
     clearTimeout(safetyTimer);
+    revealTimers.forEach(t => clearTimeout(t));
     if (rafId) cancelAnimationFrame(rafId);
+    window.removeEventListener("keydown", handleIntroEscape);
+
+    if (immediate) {
+      charSpans.forEach(({ el }) => el.classList.add("is-revealed"));
+      if (subtitleEl) subtitleEl.classList.add("is-revealed");
+    }
 
     if (percentEl) percentEl.textContent = "100%";
     if (fillEl) fillEl.style.width = "100%";
     updateStatusText(100);
 
-    const beatDelay = immediate ? 0 : 120;
+    const beatDelay = immediate ? 0 : 160;
     setTimeout(() => {
       // Begin continuous handoff to Hero while lifting clip-path curtain
       root.classList.add("intro-revealing");
@@ -1495,10 +1561,9 @@ function initCinematicEntry() {
     const elapsed = now - startTime;
     const minGateProgress = Math.min((elapsed / minChoreographyMs) * 100, 100);
 
-    // Effective ceiling respects real readiness, smoothly paced up to minGateProgress
     const target = isWindowLoaded && elapsed >= minChoreographyMs
       ? 100
-      : Math.min(readinessTarget, Math.max(minGateProgress, 12));
+      : Math.min(readinessTarget, Math.max(minGateProgress, 10));
 
     currentPercent += (target - currentPercent) * 0.14;
     if (target === 100 && currentPercent > 99.2) {
@@ -1520,18 +1585,10 @@ function initCinematicEntry() {
 
   rafId = requestAnimationFrame(tickProgress);
 
-  // Accessible Skip via Button or Escape key
+  // Accessible Skip via Button
   if (skipBtn) {
     skipBtn.addEventListener("click", () => triggerStage4Exit(true));
   }
-
-  function handleIntroEscape(e) {
-    if (e.key === "Escape" && !isExited) {
-      triggerStage4Exit(true);
-      window.removeEventListener("keydown", handleIntroEscape);
-    }
-  }
-  window.addEventListener("keydown", handleIntroEscape);
 
   // Prevent intro trap when browser restores page from bfcache
   window.addEventListener("pageshow", (e) => {
